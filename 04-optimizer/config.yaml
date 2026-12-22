@@ -1,5 +1,5 @@
 # Optimizer config
-# Version: 1.0.0
+# Version: 1.1.0
 
 constraints:
   max_budget: 100
@@ -14,10 +14,12 @@ constraints:
   position_starting_min:
     GKP: 1
     DEF: 3
-    MID: 3
-    FWD: 2
+    MID: 2
+    FWD: 1
   horizon_weights:
     1: 1.0
     2: 0.8
     3: 0.6
   bench_cost_modifier: 0.01
+  hit_cost: 4
+  solver_time_limit_seconds: 20
