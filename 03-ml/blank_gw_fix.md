@@ -1,5 +1,7 @@
 # Blank Gameweek Fix — 2026-03-24
 
+> Superseded in December 2026. Blank and double gameweeks are now handled by the feature table (a blank has its own row) and by the fixture rule in `serving/rules.py`. Kept as history.
+
 ## Problem
 When teams have a blank gameweek (no fixture), their players have no feature row
 for the global `MAX(gameweek_id)`. `load_latest_features()` used a global max GW

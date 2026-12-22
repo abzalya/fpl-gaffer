@@ -1,6 +1,6 @@
 # FPL Gaffer — Frontend Spec
 
-Stack: Next.js 15 · React · TypeScript · DM Sans + DM Mono · inline styles · Wax Room theme
+Stack: Next.js 16 · React · TypeScript · DM Sans + DM Mono · inline styles · Wax Room theme
 API: FastAPI at `NEXT_PUBLIC_API_URL` (see `.env.local`)
 Runtime: bun
 
@@ -16,11 +16,12 @@ A two-phase squad optimiser — **Setup → Results** — desktop only.
 Displays 15 player slots in 4 rows: 2 GKP · 5 DEF · 5 MID · 3 FWD.
 Empty slots are dashed circles with a + icon. Filled slots show the club's SVG kit.
 - Clicking an empty slot opens the player picker, filtered to that position
-- Hovering a filled player shows two hover buttons: lock (amber) and remove (✕)
+- A filled player has two buttons, lock (amber) and remove (✕), shown on hover, on keyboard focus and always on touch screens
 - A locked player has an amber badge bottom-left and is excluded from transfers by the optimiser
 - Each filled slot shows a fixture pip below the price: difficulty dot + opponent + H/A
 - Slots with a club at > 3 players show an amber `!` badge (FPL 3-per-club rule)
 - While the optimiser is running, a blur overlay covers the pitch to block double-submit
+- While players are loading, or when the API cannot be reached, the pitch shows a loading state or the error with a **Retry** button
 
 **Sidebar (right 30%)**
 - **Optimising For** — shows the current gameweek name and a live countdown to the deadline
@@ -29,9 +30,9 @@ Empty slots are dashed circles with a + icon. Filled slots show the club's SVG k
 - **Free Transfers** — stepper 0–5; transfers beyond this cost −4 pts each
 - **Chip** — one active chip at a time: Wildcard · Free Hit · Bench Boost · Triple Captain
 - **Squad** — player count progress bar (0–15)
-- **Optimise Squad** button — sends the squad + settings to the API and moves to Results phase
+- **Optimise Squad** button — sends the squad + settings to the API and moves to Results phase. Enabled with 0 players (build a new squad) or 15; anything between is disabled with a hint, because each empty slot would count as a paid transfer. Errors from the API are shown above the button
 
-**localStorage persistence** — squad + locked flags are serialised to `fplg_squad` in localStorage on every change and rehydrated on mount.
+**localStorage persistence** — squad + locked flags are serialised to `fplg_squad` in localStorage on every change and rehydrated on mount. Players who are no longer in the data (a new season, a move abroad) are dropped, and the sidebar says how many.
 
 ### Results phase
 
@@ -46,7 +47,7 @@ Shows the optimised starting XI in auto-formation (from optimizer `is_starter` f
 **Sidebar (right 30%)**
 - **Back to Setup** button — returns to setup, preserving the squad state
 - **Expected Points** — xP cards per GW + total
-- **Captain** — one card per GW showing recommended captain, fixture, and doubled xP
+- **Captain** — one card per GW showing recommended captain, fixture, and doubled xP (tripled in the first GW with Triple Captain, which changes the display only, not the squad)
 - **Transfers** — OUT → IN pairs with prices and net spend
 - **Cost Analysis** — sold / bought / net spend totals
 
@@ -56,11 +57,17 @@ Shows the optimised starting XI in auto-formation (from optimizer `is_starter` f
 
 Full-screen modal that opens when clicking an empty slot.
 - Filtered to the clicked position
-- Excludes players already in the squad and injured/suspended/unavailable players
+- Excludes players already in the squad. Injured, suspended and unavailable players are listed with a badge, because you may own one
 - Players from clubs already at the 3-per-club cap are greyed out and unclickable
 - Sort by: xP GW+1 · xP GW+2 · xP GW+3 · Price
-- Each row: position · name (status dot if doubtful) · club · next fixture + difficulty · xP · price
-- Click a row to add the player and close the picker
+- Each row: position · name (status badge) · club · next fixture + difficulty · xP · price
+- Click a row, or press Enter on it, to add the player and close the picker
+
+---
+
+## Keyboard and screen readers
+
+Slots, player rows and actions are buttons with names. Both dialogs start with focus inside, keep Tab inside, close with Escape and return focus to the button that opened them, or to the next empty slot after a pick (`hooks/useModal.ts`). Difficulty, status and captain have text besides their colour. `prefers-reduced-motion` switches animations off.
 
 ---
 
@@ -70,13 +77,13 @@ Full-screen modal that opens when clicking an empty slot.
 
 ## About Modal
 
-Triggered by the "about" button in the header. Closes on backdrop click or ✕.
+Triggered by the "about" button in the header. Closes on backdrop click, Escape or ✕.
 - `fpl-gaffer` logo + close button
 - Short description of what the tool is
 - Three info rows: Solver · Data · Stack
 
 ### Future: live accuracy metric
-Once the evaluation pipeline is built, surface a key stat here — e.g. "X pts above average manager this season" or "X% of transfers were net positive." One number, no explanation needed. The modal becomes proof the tool works, not just a description of it.
+The numbers now exist: `03-ml/evaluate.py` scores every finished gameweek into `ml.gw_evaluation`. Surface a key stat here once enough gameweeks are scored — e.g. "X pts above average manager this season" or "X% of transfers were net positive." One number, no explanation needed. The modal becomes proof the tool works, not just a description of it.
 
 ---
 
