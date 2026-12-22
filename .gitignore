@@ -1,5 +1,6 @@
 # Notes / scratch (not tracked)
 _notes/
+NOTES.md
 
 # Environment
 .env
@@ -8,6 +9,8 @@ _notes/
 # Data files
 *.csv
 *.json
+!06-nextjs/package.json
+!06-nextjs/tsconfig.json
 fpl_raw_data.json
 
 # Python
