@@ -195,13 +195,14 @@ Index("ix_snapshots_season_id", player_snapshots.c.season_id)
 # Source: element-summary/{id}/ - fixtures
 # Upcoming fixtures.
 # Upserted weekly — records what the fixture list looked like at each fetch.
-# Upsert key: (player_id, fetched_gameweek_id, fixture_id)
+# Upsert key: (opta_code, fixture_id, season_id)
 player_future_fixtures = Table(
     "player_future_fixtures", archive_metadata,
     # Indexing Info
     Column("id", BigInteger, primary_key=True, autoincrement=True), #Auto id of every row
     Column("opta_code", Integer),  # Unique code for the player (consistent across seasons)
     Column("player_id", Integer, nullable=False), 
+    Column("season_id", SmallInteger, nullable=False),            # fixture_id restarts every season
     # Fixture Info
     Column("fetched_gameweek_id", SmallInteger, nullable=False),
     Column("fixture_id", Integer, nullable=False),
@@ -213,7 +214,7 @@ player_future_fixtures = Table(
     # Raw Data
     Column("raw_data", JSONB, nullable=False),
 
-    UniqueConstraint("opta_code", "fixture_id", name="uq_future_fixtures_player_fixture"),
+    UniqueConstraint("opta_code", "fixture_id", "season_id", name="uq_future_fixtures_player_fixture_season"),
 )
 
 Index("ix_future_fixtures_player_fgw", player_future_fixtures.c.opta_code, player_future_fixtures.c.fetched_gameweek_id)

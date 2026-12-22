@@ -183,7 +183,7 @@ def clean_player_snapshot(raw: dict, fetched_gameweek_id: int, season_id: int) -
 
 
 # 4. FUTURE FIXTURES
-def clean_future_fixture(raw: dict, player_id: int, fetched_gameweek_id: int, opta_code: str) -> dict:
+def clean_future_fixture(raw: dict, player_id: int, fetched_gameweek_id: int, opta_code: str, season_id: int) -> dict:
     """
     Cleans one row from element-summary/{id}/ → fixtures.
     team_h_score and team_a_score will be empty strings for unplayed fixtures.
@@ -192,6 +192,7 @@ def clean_future_fixture(raw: dict, player_id: int, fetched_gameweek_id: int, op
         "opta_code":            opta_code,
         "player_id":            player_id,
         "fetched_gameweek_id":  fetched_gameweek_id,
+        "season_id":            season_id,
         # Fixture Info
         "fixture_id":           _int(raw.get("id")),
         "fixture_gameweek_id":  _int(raw.get("event")),
