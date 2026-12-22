@@ -1,0 +1,32 @@
+-c constraints.txt
+# constraints.txt pins transitive dependencies so they do not float between installs.
+# Direct dependencies, pinned to the versions in use (Python 3.13).
+
+# Database and configuration (all Python stages)
+SQLAlchemy==2.0.46
+psycopg2-binary==2.9.11
+python-dotenv==1.2.1
+PyYAML==6.0.3
+
+# 01-db: ingest
+httpx==0.28.1
+tenacity==9.1.4
+
+# 02-dbt: feature SQL
+dbt-core==1.11.6
+dbt-postgres==1.10.0
+
+# 03-ml: training, inference, evaluation
+pandas==3.0.1
+numpy==2.4.2
+scipy==1.17.1
+scikit-learn==1.8.0
+joblib==1.5.3
+
+# 04-optimizer: squad solver
+PuLP==3.3.0
+
+# 05-api
+fastapi==0.135.2
+uvicorn==0.42.0
+pydantic==2.12.5
