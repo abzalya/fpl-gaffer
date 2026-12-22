@@ -8,7 +8,7 @@ python="${PYTHON:-$root/.venv/bin/python}"
 failed=()
 
 # One process per stage: stages reuse the same top-level package names (db, data, registry).
-for stage in 01-db 03-ml 04-optimizer 05-api; do
+for stage in 01-db 03-ml 04-optimizer 05-api scripts; do
     if [ -z "$(find "$root/$stage/tests" -name 'test_*.py' 2>/dev/null)" ]; then
         echo "$stage: no tests"
         continue
