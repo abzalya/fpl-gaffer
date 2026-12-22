@@ -6,6 +6,7 @@ import { enrichSquad, EnrichedPlayer } from "@/lib/enrichment";
 
 type Result = {
     raw: OptimizeResponse;
+    chip: string | null; // the chip submitted with this request
     squad: EnrichedPlayer[];
     transferInCodes: Set<number>;
     transferOutCodes: Set<number>;
@@ -28,7 +29,8 @@ export function useOptimise(players: PlayerResponse[]) {
             const transfersOut = raw.transfers_out?.transfers ?? [];
             const transferInCodes = new Set(transfersIn.map(t => t.opta_code));
             const transferOutCodes = new Set(transfersOut.map(t => t.opta_code));
-            setResult({ raw, squad, transferInCodes, transferOutCodes, transfersIn, transfersOut });
+            const chip = Object.entries(req.chips).find(([, on]) => on)?.[0] ?? null;
+            setResult({ raw, chip, squad, transferInCodes, transferOutCodes, transfersIn, transfersOut });
             return true;
         } catch (e) {
             setError(e instanceof Error ? e.message : "Optimisation failed");

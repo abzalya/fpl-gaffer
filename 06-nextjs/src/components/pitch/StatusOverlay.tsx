@@ -1,7 +1,7 @@
 'use client';
 import React from 'react';
 
-export function StatusOverlay({ status }: { status?: string }) {
+export function StatusOverlay({ status }: { status?: string | null }) {
   if (!status || status === 'a') return null;
 
   let bg = '#6b7280';
@@ -16,7 +16,7 @@ export function StatusOverlay({ status }: { status?: string }) {
   } else if (status === 's') {
     bg = '#ea580c';
     label = 'S';
-  } else if (status === 'u') {
+  } else if (status === 'u' || status === 'n') {
     bg = '#6b7280';
     label = '–';
   }

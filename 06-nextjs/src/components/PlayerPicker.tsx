@@ -20,6 +20,19 @@ const DIFF_COLORS: Record<number, string> = {
   5: '#dc2626',
 };
 
+const STATUS_BADGES: Record<string, { label: string; color: string }> = {
+  d: { label: 'Doubtful', color: '#d97706' },
+  i: { label: 'Injured', color: '#dc2626' },
+  s: { label: 'Suspended', color: '#ea580c' },
+  u: { label: 'Unavailable', color: '#6b7280' },
+  n: { label: 'Unavailable', color: '#6b7280' },
+};
+
+// Doubtful and unknown (null) statuses count as available
+function isUnavailable(status: string | null): boolean {
+  return status === 'i' || status === 's' || status === 'u' || status === 'n';
+}
+
 interface PlayerPickerProps {
   filterPosition: string | null;
   currentSquad: PlayerResponse[];
@@ -34,13 +47,11 @@ export function PlayerPicker({ filterPosition, currentSquad, allPlayers, clubCou
   const [search, setSearch] = useState('');
   const [sortKey, setSortKey] = useState<SortKey>('predicted_pts_h1');
 
-  const squadCodes = new Set(currentSquad.map(p => p.opta_code));
-
   const filtered = useMemo(() => {
+    const squadCodes = new Set(currentSquad.map(p => p.opta_code));
     let list = allPlayers.filter(p => {
       if (squadCodes.has(p.opta_code)) return false;
       if (filterPosition && p.position !== filterPosition) return false;
-      if (p.status === 'i' || p.status === 's' || p.status === 'u') return false;
       if (search) {
         const q = search.toLowerCase();
         return p.name.toLowerCase().includes(q) || p.club.toLowerCase().includes(q) || p.club_short.toLowerCase().includes(q);
@@ -49,6 +60,8 @@ export function PlayerPicker({ filterPosition, currentSquad, allPlayers, clubCou
     });
 
     list = [...list].sort((a, b) => {
+      const availability = Number(isUnavailable(a.status)) - Number(isUnavailable(b.status));
+      if (availability !== 0) return availability;
       if (sortKey === 'price') return b.price - a.price;
       const av = a[sortKey] ?? 0;
       const bv = b[sortKey] ?? 0;
@@ -56,7 +69,7 @@ export function PlayerPicker({ filterPosition, currentSquad, allPlayers, clubCou
     });
 
     return list;
-  }, [allPlayers, filterPosition, search, sortKey, squadCodes]);
+  }, [allPlayers, filterPosition, search, sortKey, currentSquad]);
 
   const sortOptions: { key: SortKey; label: string }[] = [
     { key: 'predicted_pts_h1', label: 'xP GW+1' },
@@ -183,7 +196,8 @@ export function PlayerPicker({ filterPosition, currentSquad, allPlayers, clubCou
           {filtered.map(player => {
             const h1Fixtures = player.fixtures?.filter(f => f.horizon === 1) ?? [];
             const xpVal = player[sortKey] != null ? Number(player[sortKey]) : null;
-            const statusDot = player.status === 'd';
+            const badge = player.status ? STATUS_BADGES[player.status] : undefined;
+            const muted = isUnavailable(player.status);
             const atCap = (clubCounts[player.club_short] ?? 0) >= 3;
 
             return (
@@ -197,7 +211,7 @@ export function PlayerPicker({ filterPosition, currentSquad, allPlayers, clubCou
                   padding: '8px 16px',
                   borderBottom: `1px solid ${theme.border2}`,
                   cursor: atCap ? 'not-allowed' : 'pointer',
-                  opacity: atCap ? 0.4 : 1,
+                  opacity: atCap ? 0.4 : muted ? 0.65 : 1,
                   transition: 'background 0.1s',
                 }}
                 onMouseEnter={e => { if (!atCap) e.currentTarget.style.background = theme.bg1; }}
@@ -236,11 +250,19 @@ export function PlayerPicker({ filterPosition, currentSquad, allPlayers, clubCou
                     }}>
                       {player.name}
                     </span>
-                    {statusDot && (
-                      <div style={{
-                        width: 6, height: 6, borderRadius: '50%',
-                        background: '#d97706', flexShrink: 0,
-                      }}/>
+                    {badge && (
+                      <span style={{
+                        padding: '1px 5px',
+                        borderRadius: 3,
+                        border: `1px solid ${badge.color}`,
+                        color: badge.color,
+                        fontSize: 8,
+                        fontWeight: 700,
+                        letterSpacing: '0.04em',
+                        flexShrink: 0,
+                      }}>
+                        {badge.label}
+                      </span>
                     )}
                   </div>
                   <div style={{ fontSize: 10, color: theme.text2 }}>{player.club}</div>

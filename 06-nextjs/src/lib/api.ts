@@ -25,7 +25,7 @@ export type PlayerResponse = {
     club_short: string;
     position: string;
     price: number;
-    status: string;
+    status: string | null;
     predicted_pts_h1: number | null;
     predicted_pts_h2: number | null;
     predicted_pts_h3: number | null;
@@ -86,24 +86,48 @@ export type OptimizeRequest = {
     horizon: number;
 };
 
+// Turns a failed response into an Error carrying the API's own explanation
+async function toError(response: Response): Promise<Error> {
+    const body: unknown = await response.json().catch(() => null);
+    const detail = body && typeof body === "object" && "detail" in body ? body.detail : null;
+    if (typeof detail === "string" && detail) return new Error(detail);
+    if (Array.isArray(detail)) {
+        const messages = detail.flatMap((d: unknown) =>
+            d && typeof d === "object" && "msg" in d && typeof d.msg === "string"
+                ? [d.msg.replace(/^Value error, /, "")]
+                : []
+        );
+        if (messages.length > 0) return new Error(messages.join("; "));
+    }
+    return new Error(`The server answered ${response.status}.`);
+}
+
+async function request(path: string, init?: RequestInit): Promise<Response> {
+    let response: Response;
+    try {
+        response = await fetch(`${API_URL}${path}`, init);
+    } catch {
+        throw new Error("Cannot reach the server. Check that the API is running.");
+    }
+    if (!response.ok) throw await toError(response);
+    return response;
+}
+
 export async function getPlayers(): Promise<PlayerResponse[]> {
-    const response = await fetch(`${API_URL}/players`, {next: {revalidate: 43200}});
-    if (!response.ok) throw new Error(`Failed to fetch players: ${response.status}`);
+    const response = await request("/players");
     const data: PlayerResponse[] = await response.json();
     return data.map(p => ({ ...p, price: Number(p.price) }));
 }
 export async function getNextGameweek(): Promise<GameweekResponse> {
-    const response = await fetch(`${API_URL}/gameweek/next`, {next: {revalidate: 43200}});
-    if (!response.ok) throw new Error(`Failed to fetch gameweek: ${response.status}`);
+    const response = await request("/gameweek/next");
     return response.json();
 }
 export async function postOptimize(req: OptimizeRequest): Promise<OptimizeResponse> {
-    const response = await fetch(`${API_URL}/optimize`, {
+    const response = await request("/optimize", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(req),
     });
-    if (!response.ok) throw new Error(`Failed to optimize squad: ${response.status}`);
     const data: OptimizeResponse = await response.json();
     // coerce string numbers from API to numbers
     if (data.squad?.squad) {

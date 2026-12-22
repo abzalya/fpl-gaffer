@@ -12,6 +12,10 @@ interface SetupSidebarProps {
   chip: string | null;
   squadCount: number;
   squadValue: number;
+  playersReady: boolean;
+  canSubmit: boolean;
+  removedCount: number;
+  onClearSquad: () => void;
   loading: boolean;
   error: string | null;
   onHorizon: (v: 1 | 2 | 3) => void;
@@ -64,6 +68,10 @@ export function SetupSidebar({
   chip,
   squadCount,
   squadValue,
+  playersReady,
+  canSubmit,
+  removedCount,
+  onClearSquad,
   loading,
   error,
   onHorizon,
@@ -74,6 +82,9 @@ export function SetupSidebar({
 }: SetupSidebarProps) {
   const theme = useTheme();
   const countdown = useCountdown(gameweek?.deadline ?? '');
+  const disabled = loading || !canSubmit;
+  const gap = Math.abs(15 - squadCount);
+  const fix = `${squadCount < 15 ? 'Add' : 'Remove'} ${gap} ${squadCount < 15 ? 'more ' : ''}player${gap === 1 ? '' : 's'}`;
 
   return (
     <div style={{
@@ -327,6 +338,31 @@ export function SetupSidebar({
             transition: 'width 0.3s ease',
           }}/>
         </div>
+        {squadCount > 0 && (
+          <button
+            onClick={onClearSquad}
+            style={{
+              marginTop: 8,
+              padding: '4px 10px',
+              borderRadius: 5,
+              border: `1px solid ${theme.border}`,
+              background: 'transparent',
+              color: theme.text2,
+              fontSize: 11,
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            Clear squad
+          </button>
+        )}
+        {removedCount > 0 && (
+          <div role="status" style={{ marginTop: 8, fontSize: 11, color: theme.text2 }}>
+            {removedCount === 1
+              ? '1 saved player is not in the game any more and was removed.'
+              : `${removedCount} saved players are not in the game any more and were removed.`}
+          </div>
+        )}
       </div>
 
       <div style={{ flex: 1, minHeight: 8 }}/>
@@ -349,17 +385,17 @@ export function SetupSidebar({
       {/* Optimise button */}
       <button
         onClick={onOptimise}
-        disabled={loading}
+        disabled={disabled}
         style={{
           width: '100%',
           padding: '11px 16px',
           borderRadius: 8,
           border: 'none',
-          background: loading ? theme.bg3 : theme.accent,
-          color: loading ? theme.text3 : theme.btnText,
+          background: disabled ? theme.bg3 : theme.accent,
+          color: disabled ? theme.text3 : theme.btnText,
           fontSize: 13,
           fontWeight: 700,
-          cursor: loading ? 'not-allowed' : 'pointer',
+          cursor: disabled ? 'not-allowed' : 'pointer',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -379,7 +415,12 @@ export function SetupSidebar({
         )}
         {loading ? 'Optimising…' : 'Optimise Squad'}
       </button>
-      {squadCount === 0 && (
+      {playersReady && !canSubmit && (
+        <div style={{ textAlign: 'center', fontSize: 11, color: theme.text2 }}>
+          {fix}, or clear the squad to build a new one.
+        </div>
+      )}
+      {playersReady && squadCount === 0 && (
         <div style={{
           textAlign: 'center',
           fontSize: 10,

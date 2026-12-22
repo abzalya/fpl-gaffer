@@ -42,7 +42,7 @@ export const KIT_PATTERNS: Record<string, KitDef> = {
       <path d="M17 5 Q21 10 25 10 Q29 10 33 5" fill="none" stroke={s} strokeWidth="1.2"/>
     </>
   },
-  BRI: { p:'#0057B8', s:'#FFFFFF', gkp:'#FFD700',
+  BHA: { p:'#0057B8', s:'#FFFFFF', gkp:'#FFD700',
     render: (p,s) => <>
       <path d="M17 5 L9 13 L3 11 L1 21 L9 23 L9 48 L41 48 L41 23 L49 21 L47 11 L41 13 L33 5 Q29 10 25 10 Q21 10 17 5Z" fill={p}/>
       <rect x="18" y="5" width="5" height="43" fill={s} opacity="0.9"/>

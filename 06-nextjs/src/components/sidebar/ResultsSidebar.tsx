@@ -6,6 +6,7 @@ import { enrichSquad } from '@/lib/enrichment';
 
 interface ResultsSidebarProps {
   result: OptimizeResponse;
+  chip: string | null;
   allPlayers: PlayerResponse[];
   gameweek: GameweekResponse | null;
   onBack: () => void;
@@ -33,20 +34,23 @@ function Divider() {
   return <div style={{ height: 1, background: theme.border, margin: '2px 0' }}/>;
 }
 
-export function ResultsSidebar({ result, allPlayers, gameweek, onBack }: ResultsSidebarProps) {
+export function ResultsSidebar({ result, chip, allPlayers, gameweek, onBack }: ResultsSidebarProps) {
   const theme = useTheme();
   const enriched = enrichSquad(result.squad.squad, allPlayers);
   const starters = enriched.filter(p => p.is_starter !== false);
   const horizon = result.horizon;
 
-  // xP per GW - sum starters, double captain
+  // Triple captain applies to the first gameweek only; later ones count the captain twice
+  const captainMultiplier = (gwIndex: number) => (chip === 'triple_captain' && gwIndex === 0 ? 3 : 2);
+
+  // xP per GW - sum starters, multiply captain
   const xpPerGw: number[] = [];
   for (let i = 0; i < horizon; i++) {
     let sum = 0;
     for (const p of starters) {
       const ep = p.expected_pts?.[i];
       if (ep) {
-        sum += p.is_captain ? ep.pts * 2 : ep.pts;
+        sum += p.is_captain ? ep.pts * captainMultiplier(i) : ep.pts;
       }
     }
     xpPerGw.push(sum);
@@ -202,6 +206,9 @@ export function ResultsSidebar({ result, allPlayers, gameweek, onBack }: Results
                   <div>
                     <div style={{ fontSize: 12, fontWeight: 600, color: theme.text1 }}>
                       {captain.name}
+                      {captainMultiplier(i) === 3 && (
+                        <span style={{ marginLeft: 6, fontSize: 9, fontWeight: 700, color: theme.accent2 }}>3x</span>
+                      )}
                     </div>
                     {fix && (
                       <div style={{ fontSize: 9, color: theme.text3 }}>
@@ -215,7 +222,7 @@ export function ResultsSidebar({ result, allPlayers, gameweek, onBack }: Results
                     color: theme.accent2,
                     fontFamily: 'var(--font-dm-mono), DM Mono, monospace',
                   }}>
-                    {(ep.pts * 2).toFixed(1)}
+                    {(ep.pts * captainMultiplier(i)).toFixed(1)}
                   </span>
                 </div>
               );

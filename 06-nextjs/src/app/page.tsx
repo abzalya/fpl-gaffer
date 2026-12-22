@@ -1,9 +1,8 @@
 'use client';
-import { useState, useEffect, useRef, useMemo } from 'react';
-import {
-  getPlayers, getNextGameweek,
-  PlayerResponse, GameweekResponse, OptimizeRequest,
-} from '@/lib/api';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { PlayerResponse, OptimizeRequest } from '@/lib/api';
+import { useGameData } from '@/hooks/useGameData';
+import { LoadState } from '@/components/LoadState';
 import { useOptimise } from '@/hooks/useOptimise';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -17,13 +16,27 @@ import { AboutModal } from '@/components/AboutModal';
 export type PlayerWithLocked = PlayerResponse & { locked: boolean };
 
 const LS_SQUAD_KEY = 'fplg_squad';
+const NO_PLAYERS: PlayerResponse[] = [];
+
+// Rebuilds the stored squad from the current player list, counting players who have left the game
+function readStoredSquad(players: PlayerResponse[]): { squad: PlayerWithLocked[]; removed: number } {
+  try {
+    const parsed: { opta_code: number; locked: boolean }[] =
+      JSON.parse(localStorage.getItem(LS_SQUAD_KEY) ?? '[]');
+    const squad = parsed.flatMap(({ opta_code, locked }) => {
+      const player = players.find(p => p.opta_code === opta_code);
+      return player ? [{ ...player, locked }] : [];
+    });
+    return { squad, removed: parsed.length - squad.length };
+  } catch {
+    return { squad: [], removed: 0 };
+  }
+}
 
 function AppShell() {
   const theme = useTheme();
 
   const [phase, setPhase] = useState<'setup' | 'results'>('setup');
-  const [gameweek, setGameweek] = useState<GameweekResponse | null>(null);
-  const [allPlayers, setAllPlayers] = useState<PlayerResponse[]>([]);
   const [squad, setSquad] = useState<PlayerWithLocked[]>([]);
   const [horizon, setHorizon] = useState<1 | 2 | 3>(2);
   const [bank, setBank] = useState(0.5);
@@ -33,40 +46,33 @@ function AppShell() {
   const [pickerPosition, setPickerPosition] = useState<string | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
 
-  const { loading, error, result, run, reset } = useOptimise(allPlayers);
+  const [restored, setRestored] = useState(false);
+  const [removedCount, setRemovedCount] = useState(0);
 
-  const hasRehydrated = useRef(false);
-
-  useEffect(() => {
-    getPlayers().then(setAllPlayers).catch(console.error);
-    getNextGameweek().then(setGameweek).catch(console.error);
+  // Restore the stored squad at the moment the player list arrives
+  const restoreSquad = useCallback((players: PlayerResponse[]) => {
+    if (players.length === 0) return;
+    const stored = readStoredSquad(players);
+    setSquad(stored.squad);
+    setRemovedCount(stored.removed);
+    setRestored(true);
   }, []);
 
-  // Rehydrate squad from localStorage once allPlayers is available
-  useEffect(() => {
-    if (allPlayers.length === 0 || hasRehydrated.current) return;
-    hasRehydrated.current = true;
-    const stored = localStorage.getItem(LS_SQUAD_KEY);
-    if (!stored) return;
-    try {
-      const parsed: { opta_code: number; locked: boolean }[] = JSON.parse(stored);
-      const hydrated = parsed
-        .map(({ opta_code, locked }) => {
-          const player = allPlayers.find(p => p.opta_code === opta_code);
-          return player ? { ...player, locked } : null;
-        })
-        .filter((p): p is PlayerWithLocked => p !== null);
-      if (hydrated.length > 0) setSquad(hydrated);
-    } catch {}
-  }, [allPlayers]);
+  const data = useGameData(restoreSquad);
+  const playersReady = data.players.status === 'ready';
+  const allPlayers = data.players.status === 'ready' ? data.players.data : NO_PLAYERS;
+  const gameweek = data.gameweek.status === 'ready' ? data.gameweek.data : null;
 
-  // Persist squad to localStorage (only after rehydration to avoid overwriting on mount)
+  const { loading, error, result, run, reset } = useOptimise(allPlayers);
+  const canSubmit = playersReady && (squad.length === 0 || squad.length === 15);
+
+  // Persist squad to localStorage (only after restoring, so the stored squad is not overwritten)
   useEffect(() => {
-    if (!hasRehydrated.current) return;
+    if (!restored) return;
     localStorage.setItem(LS_SQUAD_KEY, JSON.stringify(
       squad.map(p => ({ opta_code: p.opta_code, locked: p.locked }))
     ));
-  }, [squad]);
+  }, [squad, restored]);
 
   const clubCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -102,8 +108,11 @@ function AppShell() {
   }
 
   async function handleOptimize() {
+    if (!canSubmit) return;
     const req: OptimizeRequest = {
-      existing_squad: squad.map(p => ({ opta_code: p.opta_code, locked: p.locked })),
+      existing_squad: squad.length === 0
+        ? null
+        : squad.map(p => ({ opta_code: p.opta_code, locked: p.locked })),
       chips: {
         wildcard: chip === 'wildcard',
         free_hit: chip === 'free_hit',
@@ -139,7 +148,12 @@ function AppShell() {
       overflow: 'hidden',
       fontFamily: 'var(--font-dm-sans), system-ui, sans-serif',
     }}>
-      <Header gameweek={gameweek} onAbout={() => setAboutOpen(true)}/>
+      <Header
+        gameweek={gameweek}
+        gameweekError={data.gameweek.status === 'error' ? data.gameweek.message : undefined}
+        onRetryGameweek={data.reloadGameweek}
+        onAbout={() => setAboutOpen(true)}
+      />
 
       <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
         {/* 70% pitch area */}
@@ -153,19 +167,26 @@ function AppShell() {
           padding: '16px 12px 24px',
           position: 'relative',
         }}>
-          <div className="fade-in">
-            <Pitch
-              squad={displaySquad as Parameters<typeof Pitch>[0]['squad']}
-              onSlotClick={phase === 'setup' ? handleSlotClick : undefined}
-              onRemovePlayer={phase === 'setup' ? (p) => handleRemovePlayer(p as PlayerWithLocked) : undefined}
-              onLockPlayer={phase === 'setup' ? (p) => handleLockPlayer(p as PlayerWithLocked) : undefined}
-              resultsMode={phase === 'results'}
-              transfersIn={transfersIn}
-              transfersOut={transfersOut}
-              horizon={horizon}
-              clubCounts={phase === 'setup' ? clubCounts : undefined}
+          {playersReady ? (
+            <div className="fade-in">
+              <Pitch
+                squad={displaySquad as Parameters<typeof Pitch>[0]['squad']}
+                onSlotClick={phase === 'setup' ? handleSlotClick : undefined}
+                onRemovePlayer={phase === 'setup' ? (p) => handleRemovePlayer(p as PlayerWithLocked) : undefined}
+                onLockPlayer={phase === 'setup' ? (p) => handleLockPlayer(p as PlayerWithLocked) : undefined}
+                resultsMode={phase === 'results'}
+                transfersIn={transfersIn}
+                transfersOut={transfersOut}
+                horizon={phase === 'results' && result ? result.raw.horizon : horizon}
+                clubCounts={phase === 'setup' ? clubCounts : undefined}
+              />
+            </div>
+          ) : (
+            <LoadState
+              error={data.players.status === 'error' ? data.players.message : undefined}
+              onRetry={data.reload}
             />
-          </div>
+          )}
           {/* Loading overlay — blocks interaction while optimiser runs */}
           {loading && (
             <div style={{
@@ -195,6 +216,10 @@ function AppShell() {
               chip={chip}
               squadCount={squad.length}
               squadValue={squadValue}
+              playersReady={playersReady}
+              canSubmit={canSubmit}
+              removedCount={removedCount}
+              onClearSquad={() => setSquad([])}
               loading={loading}
               error={error}
               onHorizon={setHorizon}
@@ -206,6 +231,7 @@ function AppShell() {
           ) : result ? (
             <ResultsSidebar
               result={result.raw}
+              chip={result.chip}
               allPlayers={allPlayers}
               gameweek={gameweek}
               onBack={handleBack}

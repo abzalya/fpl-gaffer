@@ -6,11 +6,13 @@ import { useCountdown } from '@/hooks/useCountdown';
 
 interface HeaderProps {
   gameweek: GameweekResponse | null;
+  gameweekError?: string;
+  onRetryGameweek?: () => void;
   isMock?: boolean;
   onAbout?: () => void;
 }
 
-export function Header({ gameweek, isMock, onAbout }: HeaderProps) {
+export function Header({ gameweek, gameweekError, onRetryGameweek, isMock, onAbout }: HeaderProps) {
   const theme = useTheme();
   const countdown = useCountdown(gameweek?.deadline ?? '');
 
@@ -87,6 +89,25 @@ export function Header({ gameweek, isMock, onAbout }: HeaderProps) {
           }}>
             {countdown}
           </span>
+        </div>
+      )}
+
+      {gameweekError && (
+        <div title={gameweekError} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: 11, fontWeight: 600, color: theme.danger }}>
+            Deadline unavailable
+          </span>
+          <button
+            onClick={onRetryGameweek}
+            style={{
+              background: 'none', border: `1px solid ${theme.border}`, borderRadius: 5,
+              cursor: 'pointer', padding: '2px 8px',
+              fontSize: 10, fontWeight: 600, color: theme.text2,
+              fontFamily: 'var(--font-dm-sans), system-ui, sans-serif',
+            }}
+          >
+            Retry
+          </button>
         </div>
       )}
 
