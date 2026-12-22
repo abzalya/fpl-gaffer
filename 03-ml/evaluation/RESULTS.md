@@ -362,4 +362,6 @@ The rules are in `evaluation/gate.py` and were fixed before any candidate was sc
 
 **`lean_blend`, a new recipe.** Refused at all three horizons. It meets every rule except the first: the interval of its ranking gain on the selection folds must be above 0, and it is not (h1 +0.010 [-0.005, +0.025], h2 +0.009 [-0.005, +0.022], h3 +0.009 [-0.007, +0.027]).
 
+This decision depends on the choice of primary metric. Active players were chosen before any candidate was built, because about half of the pool never plays and ties at 0 decide the figure over all players. With `spearman_all` as the primary metric, `lean_blend` would have passed at all three horizons: h1 +0.004 [+0.002, +0.006], h2 +0.008 [+0.005, +0.011], h3 +0.005 [+0.002, +0.008] on the selection folds, and positive on the holdout.
+
 So production is run dbdb484f at h1 and the model of May 2026 (e9866981) at h2 and h3.
