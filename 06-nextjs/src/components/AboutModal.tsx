@@ -1,5 +1,7 @@
 'use client';
+import { useRef } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useModal } from '@/hooks/useModal';
 
 interface AboutModalProps {
   onClose: () => void;
@@ -7,6 +9,8 @@ interface AboutModalProps {
 
 export function AboutModal({ onClose }: AboutModalProps) {
   const t = useTheme();
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useModal(closeRef, onClose);
 
   return (
     <div
@@ -19,6 +23,11 @@ export function AboutModal({ onClose }: AboutModalProps) {
       }}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="About FPL Gaffer"
+        tabIndex={-1}
         onClick={e => e.stopPropagation()}
         style={{
           width: 440,
@@ -43,6 +52,9 @@ export function AboutModal({ onClose }: AboutModalProps) {
             fpl-<span style={{ color: t.accent }}>gaffer</span>
           </span>
           <button
+            ref={closeRef}
+            type="button"
+            aria-label="Close"
             onClick={onClose}
             style={{
               background: 'none', border: 'none', cursor: 'pointer',

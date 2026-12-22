@@ -20,3 +20,36 @@ input[type=number] { -moz-appearance: textfield; }
   to { opacity: 1; transform: translateY(0); }
 }
 .fade-in { animation: fadeSlideIn 0.25s ease forwards; }
+
+/* Two-tone ring: the dark line shows on the light sidebar, the white one on the green pitch */
+:focus-visible {
+  outline: 2px solid #1c1008;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff !important;
+}
+/* Same ring drawn inside, where an outside one would be clipped or cover a neighbour */
+.focus-inset:focus-visible {
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 4px #fff !important;
+}
+
+/* Remove and Lock on a filled slot: in the DOM always, shown on hover, focus or touch */
+.slot-actions { opacity: 0; }
+.pitch-slot:hover .slot-actions,
+.pitch-slot:focus-within .slot-actions { opacity: 1; }
+@media (hover: none) {
+  .slot-actions { opacity: 1; }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; }
+}

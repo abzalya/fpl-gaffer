@@ -6,23 +6,27 @@ export function StatusOverlay({ status }: { status?: string | null }) {
 
   let bg = '#6b7280';
   let label = '–';
+  let name = 'Unavailable';
 
   if (status === 'd') {
     bg = '#d97706';
     label = '?';
+    name = 'Doubtful';
   } else if (status === 'i') {
     bg = '#dc2626';
     label = '✕';
+    name = 'Injured';
   } else if (status === 's') {
     bg = '#ea580c';
     label = 'S';
+    name = 'Suspended';
   } else if (status === 'u' || status === 'n') {
     bg = '#6b7280';
     label = '–';
   }
 
   return (
-    <div style={{
+    <div role="img" aria-label={name} style={{
       position: 'absolute',
       bottom: -3,
       right: -3,

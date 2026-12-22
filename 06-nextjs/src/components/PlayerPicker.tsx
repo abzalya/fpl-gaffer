@@ -1,7 +1,8 @@
 'use client';
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { PlayerResponse } from '@/lib/api';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useModal } from '@/hooks/useModal';
 
 type SortKey = 'predicted_pts_h1' | 'predicted_pts_h2' | 'predicted_pts_h3' | 'price';
 
@@ -18,6 +19,10 @@ const DIFF_COLORS: Record<number, string> = {
   3: '#facc15',
   4: '#f97316',
   5: '#dc2626',
+};
+
+const POSITION_NAMES: Record<string, string> = {
+  GKP: 'goalkeeper', DEF: 'defender', MID: 'midfielder', FWD: 'forward',
 };
 
 const STATUS_BADGES: Record<string, { label: string; color: string }> = {
@@ -44,6 +49,8 @@ interface PlayerPickerProps {
 
 export function PlayerPicker({ filterPosition, currentSquad, allPlayers, clubCounts = {}, onSelect, onClose }: PlayerPickerProps) {
   const theme = useTheme();
+  const searchRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useModal(searchRef, onClose);
   const [search, setSearch] = useState('');
   const [sortKey, setSortKey] = useState<SortKey>('predicted_pts_h1');
 
@@ -93,6 +100,11 @@ export function PlayerPicker({ filterPosition, currentSquad, allPlayers, clubCou
       }}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Add a ${(filterPosition && POSITION_NAMES[filterPosition]) || 'player'}`}
+        tabIndex={-1}
         onClick={e => e.stopPropagation()}
         style={{
           width: 520,
@@ -129,7 +141,8 @@ export function PlayerPicker({ filterPosition, currentSquad, allPlayers, clubCou
             </div>
           )}
           <input
-            autoFocus
+            ref={searchRef}
+            aria-label="Search players by name or club"
             placeholder="Search player, club..."
             value={search}
             onChange={e => setSearch(e.target.value)}
@@ -141,11 +154,12 @@ export function PlayerPicker({ filterPosition, currentSquad, allPlayers, clubCou
               padding: '6px 10px',
               fontSize: 13,
               color: theme.text1,
-              outline: 'none',
               fontFamily: 'var(--font-dm-sans), system-ui, sans-serif',
             }}
           />
           <button
+            type="button"
+            aria-label="Close"
             onClick={onClose}
             style={{
               width: 28, height: 28,
@@ -160,7 +174,7 @@ export function PlayerPicker({ filterPosition, currentSquad, allPlayers, clubCou
         </div>
 
         {/* Sort controls */}
-        <div style={{
+        <div role="group" aria-label="Sort players by" style={{
           padding: '8px 16px',
           borderBottom: `1px solid ${theme.border2}`,
           display: 'flex',
@@ -170,6 +184,8 @@ export function PlayerPicker({ filterPosition, currentSquad, allPlayers, clubCou
           {sortOptions.map(opt => (
             <button
               key={opt.key}
+              type="button"
+              aria-pressed={sortKey === opt.key}
               onClick={() => setSortKey(opt.key)}
               style={{
                 padding: '4px 10px',
@@ -201,10 +217,20 @@ export function PlayerPicker({ filterPosition, currentSquad, allPlayers, clubCou
             const atCap = (clubCounts[player.club_short] ?? 0) >= 3;
 
             return (
-              <div
+              <button
+                type="button"
+                className="focus-inset"
                 key={player.opta_code}
-                onClick={atCap ? undefined : () => { onSelect(player); onClose(); }}
+                disabled={atCap}
+                onClick={() => { onSelect(player); onClose(); }}
                 style={{
+                  width: '100%',
+                  border: 'none',
+                  background: 'transparent',
+                  font: 'inherit',
+                  color: theme.text1,
+                  textAlign: 'left',
+                  position: 'relative',
                   display: 'flex',
                   alignItems: 'center',
                   gap: 10,
@@ -218,13 +244,14 @@ export function PlayerPicker({ filterPosition, currentSquad, allPlayers, clubCou
                 onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
               >
                 {/* Position badge */}
-                <div style={{
+                <span style={{
                   width: 30,
                   flexShrink: 0,
                   display: 'flex',
                   justifyContent: 'center',
                 }}>
-                  <div style={{
+                  <span style={{
+                    display: 'block',
                     padding: '2px 4px',
                     borderRadius: 3,
                     background: POSITION_COLORS[player.position] ?? theme.bg2,
@@ -234,12 +261,12 @@ export function PlayerPicker({ filterPosition, currentSquad, allPlayers, clubCou
                     letterSpacing: '0.04em',
                   }}>
                     {player.position}
-                  </div>
-                </div>
+                  </span>
+                </span>
 
                 {/* Name + club */}
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                     <span style={{
                       fontSize: 13,
                       fontWeight: 600,
@@ -264,12 +291,15 @@ export function PlayerPicker({ filterPosition, currentSquad, allPlayers, clubCou
                         {badge.label}
                       </span>
                     )}
-                  </div>
-                  <div style={{ fontSize: 10, color: theme.text2 }}>{player.club}</div>
-                </div>
+                  </span>
+                  <span style={{ display: 'block', fontSize: 10, color: theme.text2 }}>
+                    {player.club}
+                    {atCap && ` · ${clubCounts[player.club_short]} ${player.club} players already`}
+                  </span>
+                </span>
 
                 {/* Fixtures — shows both for DGW */}
-                <div style={{
+                <span style={{
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 2,
@@ -277,8 +307,8 @@ export function PlayerPicker({ filterPosition, currentSquad, allPlayers, clubCou
                   minWidth: 70,
                 }}>
                   {h1Fixtures.length > 0 ? h1Fixtures.map((fix, i) => (
-                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                      <div style={{
+                    <span key={i} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <span aria-hidden="true" style={{
                         width: 7, height: 7, borderRadius: '50%',
                         background: fix.difficulty != null
                           ? (DIFF_COLORS[fix.difficulty] ?? '#9ca3af')
@@ -288,14 +318,15 @@ export function PlayerPicker({ filterPosition, currentSquad, allPlayers, clubCou
                       <span style={{ fontSize: 11, color: theme.text2 }}>
                         {fix.opponent}{fix.is_home != null ? (fix.is_home ? ' H' : ' A') : ''}
                       </span>
-                    </div>
+                      {fix.difficulty != null && <span className="sr-only">difficulty {fix.difficulty}</span>}
+                    </span>
                   )) : (
                     <span style={{ fontSize: 10, color: theme.text3 }}>BGW</span>
                   )}
-                </div>
+                </span>
 
                 {/* xP */}
-                <div style={{
+                <span style={{
                   minWidth: 36,
                   textAlign: 'right',
                   fontSize: 13,
@@ -304,10 +335,10 @@ export function PlayerPicker({ filterPosition, currentSquad, allPlayers, clubCou
                   fontFamily: 'var(--font-dm-mono), DM Mono, monospace',
                 }}>
                   {xpVal != null ? xpVal.toFixed(1) : '—'}
-                </div>
+                </span>
 
                 {/* Price */}
-                <div style={{
+                <span style={{
                   minWidth: 38,
                   textAlign: 'right',
                   fontSize: 12,
@@ -315,8 +346,8 @@ export function PlayerPicker({ filterPosition, currentSquad, allPlayers, clubCou
                   fontFamily: 'var(--font-dm-mono), DM Mono, monospace',
                 }}>
                   £{player.price.toFixed(1)}
-                </div>
-              </div>
+                </span>
+              </button>
             );
           })}
 

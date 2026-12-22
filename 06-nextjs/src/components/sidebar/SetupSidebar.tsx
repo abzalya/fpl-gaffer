@@ -135,10 +135,11 @@ export function SetupSidebar({
       {/* Section 2: Planning Horizon */}
       <div>
         <SectionLabel>Planning Horizon</SectionLabel>
-        <div style={{ display: 'flex', gap: 6 }}>
+        <div role="group" aria-label="Planning horizon" style={{ display: 'flex', gap: 6 }}>
           {([1, 2, 3] as const).map(h => (
             <button
               key={h}
+              aria-pressed={horizon === h}
               onClick={() => onHorizon(h)}
               style={{
                 flex: 1,
@@ -207,6 +208,7 @@ export function SetupSidebar({
           <span style={{ fontSize: 11, color: theme.text3, fontWeight: 600 }}>ITB £</span>
           <input
             type="number"
+            aria-label="Money in the bank, £ million"
             step={0.1}
             min={0}
             max={20}
@@ -220,7 +222,6 @@ export function SetupSidebar({
               fontSize: 14,
               fontWeight: 600,
               fontFamily: 'var(--font-dm-mono), DM Mono, monospace',
-              outline: 'none',
             }}
           />
         </div>
@@ -231,6 +232,7 @@ export function SetupSidebar({
         <SectionLabel>Free Transfers</SectionLabel>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
+            aria-label="Fewer free transfers"
             onClick={() => onFreeTransfers(Math.max(0, freeTransfers - 1))}
             style={{
               width: 30, height: 30, borderRadius: 6,
@@ -242,15 +244,17 @@ export function SetupSidebar({
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}
           >−</button>
-          <div style={{
-            flex: 1, textAlign: 'center',
+          <div aria-live="polite" aria-atomic="true" style={{
+            flex: 1, textAlign: 'center', position: 'relative',
             fontSize: 18, fontWeight: 700,
             color: theme.text1,
             fontFamily: 'var(--font-dm-mono), DM Mono, monospace',
           }}>
             {freeTransfers}
+            <span className="sr-only"> free transfers</span>
           </div>
           <button
+            aria-label="More free transfers"
             onClick={() => onFreeTransfers(Math.min(5, freeTransfers + 1))}
             style={{
               width: 30, height: 30, borderRadius: 6,
@@ -283,10 +287,11 @@ export function SetupSidebar({
       {/* Section 5: Chip */}
       <div>
         <SectionLabel>Chip</SectionLabel>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+        <div role="group" aria-label="Chip" style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
           {CHIPS.map(({ key, label }) => (
             <button
               key={key}
+              aria-pressed={chip === key}
               onClick={() => onChip(chip === key ? null : key)}
               style={{
                 padding: '7px 12px',
@@ -369,7 +374,7 @@ export function SetupSidebar({
 
       {/* Error */}
       {error && (
-        <div style={{
+        <div role="alert" style={{
           padding: '8px 10px',
           borderRadius: 6,
           background: theme.dangerBg,
@@ -386,6 +391,8 @@ export function SetupSidebar({
       <button
         onClick={onOptimise}
         disabled={disabled}
+        data-optimise
+        aria-describedby={playersReady && (!canSubmit || squadCount === 0) ? 'optimise-hint' : undefined}
         style={{
           width: '100%',
           padding: '11px 16px',
@@ -416,12 +423,12 @@ export function SetupSidebar({
         {loading ? 'Optimising…' : 'Optimise Squad'}
       </button>
       {playersReady && !canSubmit && (
-        <div style={{ textAlign: 'center', fontSize: 11, color: theme.text2 }}>
+        <div id="optimise-hint" style={{ textAlign: 'center', fontSize: 11, color: theme.text2 }}>
           {fix}, or clear the squad to build a new one.
         </div>
       )}
       {playersReady && squadCount === 0 && (
-        <div style={{
+        <div id="optimise-hint" style={{
           textAlign: 'center',
           fontSize: 10,
           color: theme.text3,

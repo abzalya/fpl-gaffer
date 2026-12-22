@@ -34,6 +34,17 @@ interface PitchSlotProps {
 
 const SLOT_SIZE = 54;
 
+const POSITION_NAMES: Record<string, string> = {
+  GKP: 'goalkeeper', DEF: 'defender', MID: 'midfielder', FWD: 'forward',
+};
+
+// 24px hit area around a 16px circle
+const ACTION_HIT: React.CSSProperties = {
+  width: 24, height: 24, borderRadius: '50%',
+  background: 'transparent', border: 'none', cursor: 'pointer',
+  display: 'flex', alignItems: 'center', justifyContent: 'center',
+};
+
 function isEnriched(p: PlayerWithLocked | EnrichedPlayer): p is EnrichedPlayer {
   return 'is_starter' in p;
 }
@@ -66,7 +77,10 @@ export function PitchSlot({
     // Empty slot
     if (resultsMode) return null;
     return (
-      <div
+      <button
+        type="button"
+        aria-label={`Add a ${POSITION_NAMES[position] ?? 'player'}`}
+        data-empty-slot
         onClick={onSlotClick}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
@@ -77,9 +91,13 @@ export function PitchSlot({
           alignItems: 'center',
           gap: 4,
           cursor: 'pointer',
+          background: 'none',
+          border: 'none',
+          borderRadius: 8,
+          font: 'inherit',
         }}
       >
-        <div style={{
+        <span style={{
           width: SLOT_SIZE,
           height: SLOT_SIZE,
           borderRadius: 8,
@@ -91,8 +109,8 @@ export function PitchSlot({
           transition: 'border-color 0.15s, background 0.15s',
         }}>
           <span style={{ fontSize: 20, color: hovered ? theme.accent : 'rgba(255,255,255,0.35)', lineHeight: 1 }}>+</span>
-        </div>
-        <div style={{
+        </span>
+        <span style={{
           fontSize: 9,
           fontWeight: 700,
           letterSpacing: '0.1em',
@@ -100,8 +118,8 @@ export function PitchSlot({
           fontFamily: 'var(--font-dm-mono), DM Mono, monospace',
         }}>
           {position}
-        </div>
-      </div>
+        </span>
+      </button>
     );
   }
 
@@ -112,10 +130,11 @@ export function PitchSlot({
     ? ((player as PlayerResponse).fixtures?.filter(f => f.horizon === 1) ?? [])
     : [];
 
+  const lastName = player.name.split(' ').slice(-1)[0];
+
   return (
     <div
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      className="pitch-slot"
       style={{
         width: slotWidth,
         display: 'flex',
@@ -129,20 +148,24 @@ export function PitchSlot({
     >
       {/* Shirt + badges */}
       <div style={{ position: 'relative' }}>
-        <Shirt
-          club={player.club_short}
-          position={player.position}
-          transferIn={transferIn}
-          captain={captain}
-          size={SLOT_SIZE}
-        />
+        <div aria-hidden="true">
+          <Shirt
+            club={player.club_short}
+            position={player.position}
+            transferIn={transferIn}
+            captain={captain}
+            size={SLOT_SIZE}
+          />
+        </div>
+        {captain && <span className="sr-only">Captain</span>}
+        {transferIn && <span className="sr-only">Transferred in</span>}
         {/* Status overlay */}
         <div style={{ position: 'absolute', bottom: -2, right: -2 }}>
           <StatusOverlay status={status}/>
         </div>
         {/* Lock badge - only in setup mode */}
         {!resultsMode && locked && (
-          <div style={{
+          <div aria-hidden="true" style={{
             position: 'absolute',
             bottom: -3,
             left: -3,
@@ -163,7 +186,7 @@ export function PitchSlot({
         )}
         {/* Club cap warning badge */}
         {!resultsMode && clubOverCap && (
-          <div style={{
+          <div role="img" aria-label="More than 3 players from this club" style={{
             position: 'absolute',
             top: -4,
             left: -4,
@@ -181,42 +204,50 @@ export function PitchSlot({
             color: '#fff',
           }}>!</div>
         )}
-        {/* Hover action buttons in setup mode */}
-        {!resultsMode && hovered && (
-          <div style={{
+        {/* Action buttons in setup mode */}
+        {!resultsMode && (
+          <div className="slot-actions" style={{
             position: 'absolute',
-            top: -6,
-            right: -6,
+            top: -10,
+            right: -10,
             display: 'flex',
             flexDirection: 'column',
-            gap: 2,
             zIndex: 10,
           }}>
             <button
+              type="button"
+              className="focus-inset"
+              aria-label={`Remove ${lastName}`}
               onClick={(e) => { e.stopPropagation(); onRemove?.(); }}
-              style={{
+              style={ACTION_HIT}
+            >
+              <span aria-hidden="true" style={{
                 width: 16, height: 16, borderRadius: '50%',
                 background: '#dc2626',
-                border: 'none', cursor: 'pointer',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 fontSize: 8, color: '#fff', fontWeight: 700,
                 boxShadow: '0 1px 3px rgba(0,0,0,0.4)',
-              }}
-            >✕</button>
+              }}>✕</span>
+            </button>
             <button
+              type="button"
+              className="focus-inset"
+              aria-label={`Lock ${lastName}`}
+              aria-pressed={locked}
               onClick={(e) => { e.stopPropagation(); onLock?.(); }}
-              style={{
+              style={ACTION_HIT}
+            >
+              <span aria-hidden="true" style={{
                 width: 16, height: 16, borderRadius: '50%',
                 background: locked ? '#d97706' : 'rgba(0,0,0,0.5)',
                 border: '1px solid rgba(255,255,255,0.3)',
-                cursor: 'pointer',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 boxShadow: '0 1px 3px rgba(0,0,0,0.4)',
-              }}
-            >
-              <svg width="8" height="9" viewBox="0 0 24 24" fill="#fff">
-                <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
-              </svg>
+              }}>
+                <svg width="8" height="9" viewBox="0 0 24 24" fill="#fff">
+                  <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
+                </svg>
+              </span>
             </button>
           </div>
         )}
@@ -234,7 +265,7 @@ export function PitchSlot({
         whiteSpace: 'nowrap',
         lineHeight: 1.2,
       }}>
-        {player.name.split(' ').slice(-1)[0]}
+        {lastName}
       </div>
 
       {/* Price - setup mode only */}
@@ -253,7 +284,7 @@ export function PitchSlot({
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
           {h1Fixtures.map((fix, i) => (
             <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-              <div style={{
+              <div aria-hidden="true" style={{
                 width: 5, height: 5, borderRadius: '50%', flexShrink: 0,
                 background: fix.difficulty != null
                   ? (DIFF_COLORS[fix.difficulty] ?? '#9ca3af')
@@ -262,6 +293,7 @@ export function PitchSlot({
               <span style={{ fontSize: 7, color: 'rgba(255,255,255,0.5)', whiteSpace: 'nowrap' }}>
                 {fix.opponent}{fix.is_home != null ? (fix.is_home ? 'H' : 'A') : ''}
               </span>
+              {fix.difficulty != null && <span className="sr-only">difficulty {fix.difficulty}</span>}
             </div>
           ))}
         </div>
@@ -278,6 +310,12 @@ export function PitchSlot({
               fixtures={col.fixtures}
             />
           ))}
+          {/* GwColumn shows difficulty by colour only */}
+          {gwCols.flatMap(col => col.fixtures.map((fix, i) => fix.difficulty != null && (
+            <span key={`${col.label}-${i}`} className="sr-only">
+              {col.label} {fix.opponent} difficulty {fix.difficulty}
+            </span>
+          )))}
         </div>
       )}
     </div>

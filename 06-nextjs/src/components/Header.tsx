@@ -94,7 +94,7 @@ export function Header({ gameweek, gameweekError, onRetryGameweek, isMock, onAbo
 
       {gameweekError && (
         <div title={gameweekError} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 11, fontWeight: 600, color: theme.danger }}>
+          <span role="alert" style={{ fontSize: 11, fontWeight: 600, color: theme.danger }}>
             Deadline unavailable
           </span>
           <button
