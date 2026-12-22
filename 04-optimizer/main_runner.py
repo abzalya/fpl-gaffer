@@ -6,9 +6,9 @@ import yaml
 from pathlib import Path
 from data.loader import load_predictions
 from data.preprocessor import apply_horizon_filter, preprocess_data, slice_weights
-from tests.temporary_input import adjust_user_input
 from load_user_input import load_user_input
 from optimizer import select_squad
+from errors import OptimizerInputError
 from registry.logger import save_log
 
 def run_optimizer(user_input: dict, triggered_by: str = "api"):
@@ -30,6 +30,10 @@ def run_optimizer(user_input: dict, triggered_by: str = "api"):
     predictions = load_predictions()
     predictions_filtered = apply_horizon_filter(user_horizon, user_chip, predictions)
     players = preprocess_data(predictions_filtered)
+
+    missing = sorted(set(user_existing_opta_codes) - {p["opta_code"] for p in players})
+    if missing:
+        raise OptimizerInputError(f"No predictions for players: {', '.join(str(code) for code in missing)}")
 
     #Weights
     gw_weights = slice_weights(predictions_filtered, horizon_weights)
@@ -82,6 +86,8 @@ def run_optimizer(user_input: dict, triggered_by: str = "api"):
     }
 
 if __name__ == "__main__":
+    from tests.temporary_input import adjust_user_input
+
     #FAKE json response that can be adjusted for testing purposes (my personal team)
     user_input = adjust_user_input(2)
     run_optimizer(user_input, "manual")

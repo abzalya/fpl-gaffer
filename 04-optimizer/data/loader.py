@@ -3,30 +3,38 @@
 # Version: 1.0.0
 
 import pandas as pd
+from sqlalchemy import text
 from db.engine import engine
+from errors import PredictionsUnavailableError
 
-def load_predictions(current_gameweek_id: int | None = None):
-    if current_gameweek_id is None:
-        current_gameweek_id = pd.read_sql(
-            "SELECT MAX(features_gameweek_id) FROM ml.predictions", engine
-        ).iloc[0, 0]
+# Scoped to the current season. The gameweek defaults to the latest one with predictions in that season.
+PREDICTIONS_QUERY = text("""
+    with current_season as (
+        select id from public.seasons where is_current
+    )
+    select p.opta_code, p.predicted_points, p.predicted_gameweek_id, p.season_id, p.horizon,  pl.web_name, pl.first_name, pl.second_name, t.name as team,
+        case
+        when pl.element_type = 1 then 'GKP'
+        when pl.element_type = 2 then 'DEF'
+        when pl.element_type = 3 then 'MID'
+        when pl.element_type = 4 then 'FWD'
+        end as position,
+        round(pl.now_cost / 10.0, 1) as price
+    from ml.predictions p
+    join public.players pl
+        on pl.opta_code = p.opta_code and pl.season_id = p.season_id
+    join public.teams t
+        on t.team_id = pl.team_id and t.season_id = pl.season_id
+    where p.season_id = (select id from current_season)
+        and p.features_gameweek_id = coalesce(
+            cast(:features_gameweek_id as integer),
+            (select max(features_gameweek_id) from ml.predictions
+             where season_id = (select id from current_season))
+        )
+""")
 
-    query = f"""
-        select p.opta_code, p.predicted_points, p.predicted_gameweek_id, p.season_id, p.horizon,  ps.web_name, ps.first_name, ps.second_name, t.name as team,
-            case
-            when ps.element_type = 1 then 'GKP'
-            when ps.element_type = 2 then 'DEF'
-            when ps.element_type = 3 then 'MID'
-            when ps.element_type = 4 then 'FWD'
-            end as position,
-            round(ps.now_cost / 10.0, 1) as price
-        from ml.predictions p
-        join archive.player_snapshots ps
-            on p.opta_code = ps.opta_code and p.features_gameweek_id = ps.fetched_gameweek_id
-        join public.teams t
-            on t.team_id = ps.team_id
-        where p.features_gameweek_id = {current_gameweek_id}
-    """
-
-    df = pd.read_sql(query, engine)
+def load_predictions(features_gameweek_id: int | None = None):
+    df = pd.read_sql(PREDICTIONS_QUERY, engine, params={"features_gameweek_id": features_gameweek_id})
+    if df.empty:
+        raise PredictionsUnavailableError("No predictions for the current season. Run 03-ml/predict.py.")
     return df
