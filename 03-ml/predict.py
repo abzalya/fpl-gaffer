@@ -1,5 +1,5 @@
 # FPL Gaffer — Prediction Entry Point
-# Version: 1.0.0
+# Version: 1.0.1
 #
 # Loads the production model for each horizon, runs inference on the most
 # recent GW feature rows, and writes predicted points to ml.predictions.
@@ -99,14 +99,18 @@ def main():
         if not horizons:
             raise RuntimeError("No production models found. Run main.py to train first.")
 
-    # Load features once — shared across all horizons
-    # OLD: features_df = load_latest_features()
-    # NEW: also returns current_gw (global max GW) for consistent prediction tagging
     features_df, current_gw = load_latest_features()
 
+    with engine.connect() as conn:
+        max_gw = conn.execute(text(
+            "SELECT MAX(gameweek_id) FROM public.gameweeks"
+        )).scalar()
+
     for horizon in horizons:
-        # OLD: predict_horizon(horizon, features_df)
-        predict_horizon(horizon, features_df, current_gw)  # NEW: current_gw threaded through
+        if current_gw + horizon > max_gw:
+            print(f"  Horizon h{horizon}: skipped (GW{current_gw + horizon} exceeds season max GW{max_gw}).")
+            continue
+        predict_horizon(horizon, features_df, current_gw)
 
     print("  Predictions written to ml.predictions.")
 
