@@ -1,10 +1,10 @@
 #Declaring a pydantic api contract
 #optimize route
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator, model_validator
 from decimal import Decimal
 
 class SquadRequest(BaseModel):
-    opta_code: int
+    opta_code: int = Field(gt=0)
     locked: bool
 
 class ChipsRequest(BaseModel):
@@ -13,12 +13,27 @@ class ChipsRequest(BaseModel):
     bench_boost: bool
     triple_captain: bool
 
+    @model_validator(mode="after")
+    def one_chip_at_most(self):
+        if sum([self.wildcard, self.free_hit, self.bench_boost, self.triple_captain]) > 1:
+            raise ValueError("Play at most one chip.")
+        return self
+
 class OptimizeRequest(BaseModel):
     existing_squad: list[SquadRequest] | None
     chips: ChipsRequest
-    bank: float
-    free_transfers: int
-    horizon: int
+    bank: float = Field(ge=0, le=100, allow_inf_nan=False)
+    free_transfers: int = Field(ge=0, le=5)  # 5 is the most FPL lets you store
+    horizon: int = Field(ge=1, le=3)
+
+    @field_validator("existing_squad")
+    @classmethod
+    def full_squad_or_none(cls, squad):
+        if not squad:
+            return None
+        if len(squad) != 15 or len({p.opta_code for p in squad}) != 15:
+            raise ValueError("Send 15 different players, or none to build a new squad.")
+        return squad
 
 class PointsResponse(BaseModel):
     gw: int
