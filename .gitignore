@@ -8,6 +8,7 @@ NOTES.md
 
 # Data files
 *.csv
+!03-ml/evaluation/baselines/*.csv
 *.json
 !06-nextjs/package.json
 !06-nextjs/tsconfig.json
@@ -19,6 +20,7 @@ __pycache__/
 *.pyc
 *.pyo
 *.egg-info/
+.pytest_cache/
 dist/
 build/
 
@@ -29,6 +31,9 @@ build/
 .vscode/
 .idea/
 .claude/
+
+# Trained models (registry: ml.model_artefacts)
+03-ml/artefacts/*.pkl
 
 # dbt
 target/
