@@ -41,6 +41,30 @@ features:
     - bps
     - bps_rolling_3
     - bps_rolling_5         
+    # added by the player-gameweek regrain; a later change decides which to use
+    - minutes_target_h1
+    - minutes_target_h2
+    - minutes_target_h3
+    - is_blank
+    - form_gameweek_id
+    - matches_season
+    - pts_per_match_season
+    - minutes_per_match_season
+    - ict_per_match_season
+    - xgi_per_match_season
+    - clean_sheets_per_match_season
+    - sixty_min_rate_5
+    - team_xg_for_6
+    - team_xg_against_6
+    - fixture_home_share_h1
+    - opponent_xg_for_6_h1
+    - opponent_xg_against_6_h1
+    - fixture_home_share_h2
+    - opponent_xg_for_6_h2
+    - opponent_xg_against_6_h2
+    - fixture_home_share_h3
+    - opponent_xg_for_6_h3
+    - opponent_xg_against_6_h3
 
   # String columns that need encoding (mapped to integers before fitting).
   categorical_str:
