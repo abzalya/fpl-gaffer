@@ -20,10 +20,6 @@ training:
     - 2
     - 3
 
-  walk_forward:
-    min_train_steps: 10
-    step: 1
-
 features:
   exclude:
     - opta_code
@@ -34,14 +30,16 @@ features:
     - pts_target_h2
     - pts_target_h3
     - gw_finished          # leaks: tells model whether GW has been played
-    #Bonus points might be leakage
+    # bonus and BPS add nothing on the selection folds, and the BPS formula
+    # changed for 2026/27
     - bonus
     - bonus_rolling_3
     - bonus_rolling_5
     - bps
     - bps_rolling_3
-    - bps_rolling_5         
-    # added by the player-gameweek regrain; a later change decides which to use
+    - bps_rolling_5
+    # columns of the player-gameweek regrain: not used, because this recipe is
+    # the frozen production recipe
     - minutes_target_h1
     - minutes_target_h2
     - minutes_target_h3
@@ -69,9 +67,3 @@ features:
   # String columns that need encoding (mapped to integers before fitting).
   categorical_str:
     - status               # a=0, d=1, i=2, s=3, u=4
-    # should we one-hot encode ? 
-    # element type and team_id are numerical. will that affect the models?
-  categorical_nominal:
-    - element_type         # 1=GK, 2=DEF, 3=MID, 4=FWD
-    - team_id              # 1–20 for the 20 Premier League teams
-    # needs preprocessing to avoid implying ordinality. will add 20 binary columns, one per team. same for type. 

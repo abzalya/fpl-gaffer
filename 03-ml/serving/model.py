@@ -13,6 +13,33 @@ class ServingError(RuntimeError):
     """An expected reason why predictions cannot be made."""
 
 
+def algorithm_module(algorithm: str):
+    if algorithm not in ALGORITHM_REGISTRY:
+        raise ServingError(
+            f"Unknown algorithm '{algorithm}'. Available: {', '.join(ALGORITHM_REGISTRY)}"
+        )
+    return importlib.import_module(ALGORITHM_REGISTRY[algorithm])
+
+
+def model_inputs(algorithm: str, feature_cols: list[str], config: dict,
+                 features: pd.DataFrame) -> pd.DataFrame:
+    """The matrix a model is fitted on and predicts from."""
+    X = algorithm_module(algorithm).preprocess(
+        features[feature_cols], config["features"].get("categorical_str", [])
+    )
+    # A boolean or numeric column with NULLs arrives as dtype object: make it float with NaN.
+    for col in X.select_dtypes(include="object").columns:
+        X[col] = X[col].where(X[col].notna(), np.nan).astype(float)
+    return X
+
+
+def predict_per_match(model, algorithm: str, feature_cols: list[str], config: dict,
+                      features: pd.DataFrame) -> pd.Series:
+    """The model's prediction for one match, one per row of features."""
+    X = model_inputs(algorithm, feature_cols, config, features)
+    return pd.Series(model.predict(X), index=features.index, dtype=float)
+
+
 def predict_points(
     model,
     algorithm: str,
@@ -37,15 +64,7 @@ def predict_points(
     if features[count_col].isna().any():
         raise ServingError(f"{count_col} has NULL values")
 
-    algo_module = importlib.import_module(ALGORITHM_REGISTRY[algorithm])
-    X = algo_module.preprocess(
-        features[feature_cols], config["features"].get("categorical_str", [])
-    )
-    # A boolean or numeric column with NULLs arrives as dtype object: make it float with NaN.
-    for col in X.select_dtypes(include="object").columns:
-        X[col] = X[col].where(X[col].notna(), np.nan).astype(float)
-
-    points = pd.Series(model.predict(X), index=features.index, dtype=float)
+    points = predict_per_match(model, algorithm, feature_cols, config, features)
     points *= fixture_multiplier(features[count_col])
     if availability is not None:
         opta = features["opta_code"]

@@ -1,18 +1,18 @@
 # FPL Gaffer — ML Training Entry Point
-# Version: 1.0.0
+# Version: 2.0.0
 #
 # Usage:
-#   python main.py                              # train h1, triggered_by=manual
-#   python main.py --horizon 2                  # train h2
-#   python main.py --triggered-by experiment    # mark run as an experiment
-#   python main.py --triggered-by pipeline      # used by Airflow
+#   python main.py                                # train all horizons of config.yaml
+#   python main.py --config config_lean_blend.yaml
+#   python main.py --horizon 2                    # train h2 only
+#   python main.py --triggered-by experiment      # mark run as an experiment
+#   python main.py --triggered-by pipeline        # used by Airflow
 #
-# The script:
-#   1. Loads config.yaml
-#   2. Loads features from processed.player_gw_features
-#   3. Runs walk-forward validation
-#   4. Saves the final model to artefacts/
-#   5. Logs the run to ml.training_runs and ml.model_artefacts
+# For each horizon the script:
+#   1. Refits the recipe on the selection folds (evaluation/refit.py, cached)
+#   2. Scores those predictions, with the fixture rule, against the actual points
+#   3. Fits the final model on every usable row and saves it to artefacts/
+#   4. Logs the run to ml.training_runs and ml.model_artefacts
 
 import argparse
 import sys
@@ -21,40 +21,64 @@ import yaml
 from datetime import datetime, timezone
 from pathlib import Path
 
+import numpy as np
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+
 # Make imports work when running from the 03-ml directory
 sys.path.insert(0, str(Path(__file__).parent))
 
-from data.loader import load_features
+from db.engine import engine
+from evaluation import refit
+from evaluation.folds import SELECTION
+from evaluation.panel import build_panel, load_history, load_positions
+from evaluation.run import attach
 from registry.logger import save_run
-from training.registry import ALGORITHM_REGISTRY
+from serving.model import algorithm_module
+from serving.rules import fixture_multiplier
+from training.recipe import fit_model, training_rows
 
 VALID_TRIGGERED_BY = {"manual", "pipeline", "experiment"}
 CONFIG_PATH = Path(__file__).parent / "config.yaml"
 ARTEFACTS_DIR = Path(__file__).parent / "artefacts"
 
-def load_config():
-    with open(CONFIG_PATH) as f:
+
+def load_config(path: Path) -> dict:
+    with open(path) as f:
         return yaml.safe_load(f)
 
 
-def get_algorithm_module(algorithm: str):
-    if algorithm not in ALGORITHM_REGISTRY:
-        raise ValueError(
-            f"Unknown algorithm '{algorithm}'. "
-            f"Available: {list(ALGORITHM_REGISTRY.keys())}"
-        )
-    import importlib
-    return importlib.import_module(ALGORITHM_REGISTRY[algorithm])
+def fold_metrics(features, panel, predictions, horizon: int) -> list[dict]:
+    """Metrics of each selection fold: ruled predictions against the actual points."""
+    scored = attach(panel, predictions, "predicted", horizon)
+    scored["predicted"] *= fixture_multiplier(scored["fixture_count"])
+
+    metrics = []
+    for i, ((season, target), fold) in enumerate(scored.groupby(["season_id", "target_gw"])):
+        season, v = int(season), int(target) - horizon
+        actual, predicted = fold["actual"], fold["predicted"]
+        metrics.append({
+            "fold_index": i,
+            "validation_season_id": season,
+            "validation_gameweek_id": v,
+            "n_train_rows": len(training_rows(features, horizon, season, v)),
+            "n_val_rows": len(fold),
+            "mae": round(float(mean_absolute_error(actual, predicted)), 4),
+            "rmse": round(float(np.sqrt(mean_squared_error(actual, predicted))), 4),
+            "r2": round(float(r2_score(actual, predicted)), 4),
+        })
+    return metrics
 
 
 def main():
     parser = argparse.ArgumentParser(description="FPL Gaffer — Train ML model")
+    parser.add_argument("--config", type=Path, default=CONFIG_PATH,
+                        help="Recipe to train. Default: config.yaml.")
     parser.add_argument(
         "--horizon",
         type=int,
         default=None,
         help="Override the horizon to train (1, 2, or 3). "
-             "Defaults to all horizons listed in config.yaml.",
+             "Defaults to all horizons listed in the config.",
     )
     parser.add_argument(
         "--triggered-by",
@@ -65,11 +89,9 @@ def main():
     )
     args = parser.parse_args()
 
-    config = load_config()
+    config = load_config(args.config)
     algorithm = config["model"]["algorithm"]
-    mod = get_algorithm_module(algorithm)
-    walk_forward = mod.walk_forward
-    get_importances = mod.feature_importances
+    get_importances = algorithm_module(algorithm).feature_importances
 
     # Determine which horizons to train
     horizons_to_train = (
@@ -80,15 +102,24 @@ def main():
     run_id = uuid.uuid4()
     run_at = datetime.now(timezone.utc)
 
+    features = refit.load_table(engine)
+    history = load_history(engine)
+    positions = load_positions(engine)
+
     for horizon in horizons_to_train:
+        recipe = refit.config_recipe(args.config.stem, config, features.columns, horizon)
+        feature_cols = recipe["feature_cols"]
 
-        df = load_features(horizon)
+        predictions = refit.predict(engine, recipe, horizon, SELECTION)
+        panel = build_panel(history, positions, horizon, SELECTION)
+        folds = fold_metrics(features, panel, predictions, horizon)
+        avg_metrics = {
+            f"avg_{m}": round(float(np.mean([f[m] for f in folds])), 4)
+            for m in ("mae", "rmse", "r2")
+        }
 
-        fold_metrics, final_model, feature_cols, avg_metrics = walk_forward(
-            df=df,
-            config=config,
-            horizon=horizon,
-        )
+        rows = training_rows(features, horizon)
+        final_model = fit_model(config, feature_cols, rows, horizon)
 
         artefact_path = save_run(
             run_id=run_id,
@@ -97,13 +128,16 @@ def main():
             algorithm=algorithm,
             horizon=horizon,
             config_snapshot=config,
-            fold_metrics=fold_metrics,
+            fold_metrics=folds,
             final_model=final_model,
             feature_cols=feature_cols,
             feature_importances=get_importances(final_model, feature_cols),
             avg_metrics=avg_metrics,
             artefacts_dir=ARTEFACTS_DIR,
         )
+        print(f"h{horizon}: {algorithm}, {len(feature_cols)} features, {len(rows)} rows, "
+              f"mean MAE {avg_metrics['avg_mae']:.4f}, {artefact_path.name}", flush=True)
+
 
 if __name__ == "__main__":
     main()

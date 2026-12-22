@@ -1,8 +1,10 @@
 """Score predictions on the pinned folds against baselines and the production model.
 
 Run from 03-ml:
-  python -m evaluation.run [--predictions name=path.csv ...] [--horizon H]
-                           [--holdout] [--write-baselines]
+  python -m evaluation.run [--recipe name=config.yaml ...] [--predictions name=path.csv ...]
+                           [--horizon H] [--holdout] [--write-baselines]
+
+A recipe is refitted per fold like production and scored raw and with the fixture rule.
 
 A candidate CSV has columns season_id, target_gw, horizon, opta_code, predicted_points.
 """
@@ -11,8 +13,9 @@ import argparse
 from pathlib import Path
 
 import pandas as pd
+import yaml
 
-from evaluation import production
+from evaluation import refit
 from evaluation.compare import FOLD_KEYS, MIN_COMMON_FOLDS, paired
 from evaluation.folds import SELECTION, holdout_folds
 from evaluation.metrics import POSITIONS, score_predictions
@@ -51,15 +54,19 @@ def attach(panel: pd.DataFrame, predictions: pd.DataFrame, name: str, horizon: i
     return merged
 
 
-def score_horizon(panel: pd.DataFrame, predictions: dict, horizon: int) -> dict:
-    """{name: per-fold metrics} for baselines and predictions, raw and with the fixture rule."""
+def score_horizon(panel: pd.DataFrame, predictions: dict, horizon: int, ruled_names=()) -> dict:
+    """{name: per-fold metrics} for baselines and predictions.
+
+    Baselines, production and ruled_names are also scored with the fixture rule.
+    """
+    ruled_names = {*NAIVE, "production", *ruled_names}
     for name, frame in predictions.items():
         panel = attach(panel, frame, name, horizon)
     multiplier = fixture_multiplier(panel["fixture_count"])
     scores = {}
     for name in NAIVE + list(predictions):
         scores[name] = score_predictions(panel, name)
-        if name in NAIVE or name == "production":
+        if name in ruled_names:
             ruled = panel.assign(**{f"{name}+rule": panel[name] * multiplier})
             scores[f"{name}+rule"] = score_predictions(ruled, f"{name}+rule")
     return scores
@@ -112,18 +119,20 @@ def baseline_rows(scores: dict, horizon: int) -> list:
     ]
 
 
-def _candidate(value: str):
+def _named_path(value: str):
     name, separator, path = value.partition("=")
     reserved = {"production", *NAIVE}
     if not separator or not name or not path or name in reserved or name.endswith("+rule"):
-        raise argparse.ArgumentTypeError(f"expected name=path.csv with a new name, got {value!r}")
+        raise argparse.ArgumentTypeError(f"expected name=path with a new name, got {value!r}")
     return name, path
 
 
 def main():
     parser = argparse.ArgumentParser(description="Evaluate point predictions")
-    parser.add_argument("--predictions", nargs="+", type=_candidate, default=[],
+    parser.add_argument("--predictions", nargs="+", type=_named_path, default=[],
                         metavar="name=path.csv")
+    parser.add_argument("--recipe", action="append", type=_named_path, default=[],
+                        metavar="name=config.yaml", help="repeatable")
     parser.add_argument("--horizon", type=int, choices=HORIZONS)
     parser.add_argument("--holdout", action="store_true",
                         help="also score the holdout folds; only once a design is frozen")
@@ -131,6 +140,9 @@ def main():
     args = parser.parse_args()
     if args.write_baselines and args.horizon:
         parser.error("--write-baselines needs all horizons; drop --horizon")
+    names = [name for name, _ in args.recipe + args.predictions]
+    if len(names) != len(set(names)):
+        parser.error("--recipe and --predictions names must be different")
 
     from db.engine import engine
 
@@ -140,15 +152,22 @@ def main():
     if args.holdout:
         fold_sets["Holdout"] = holdout_folds(load_completed(engine))
     candidates = {name: pd.read_csv(path) for name, path in args.predictions}
+    configs = {name: yaml.safe_load(Path(path).read_text()) for name, path in args.recipe}
+    columns = list(refit.load_table(engine).columns) if configs else []
 
     rows = []
     for horizon in [args.horizon] if args.horizon else HORIZONS:
         for label, folds in fold_sets.items():
             panel = build_panel(history, positions, horizon, folds)
+            recipes = [refit.production_recipe(engine, horizon)] + [
+                refit.config_recipe(name, config, columns, horizon)
+                for name, config in configs.items()
+            ]
             predictions = {
-                "production": production.predict(engine, horizon, folds), **candidates
+                **{r["name"]: refit.predict(engine, r, horizon, folds) for r in recipes},
+                **candidates,
             }
-            scores = score_horizon(panel, predictions, horizon)
+            scores = score_horizon(panel, predictions, horizon, ruled_names=configs)
             print(report(scores, horizon, label), end="\n\n", flush=True)
             if label == "Selection":
                 rows += baseline_rows(scores, horizon)

@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from evaluation import production
+from evaluation import refit
 from evaluation.panel import build_panel
 from evaluation.run import attach
 
@@ -98,41 +98,23 @@ def test_no_look_ahead():
     pd.testing.assert_frame_equal(before.drop(columns=outcome), after.drop(columns=outcome))
 
 
-def features():
-    return pd.DataFrame(
-        [(season, gameweek, 1, gameweek * 90, gameweek, 1.0)
-         for season in (24, 25) for gameweek in range(1, 11)],
-        columns=["season_id", "gameweek_id", "opta_code", "minutes_season_total",
-                 "pts_season_total", "pts_target_h3"],
-    )
-
-
-def test_purged_training_rows():
-    rows = production.train_rows(features(), season=25, v=8, horizon=3)
-    assert rows.loc[rows["season_id"] == 25, "gameweek_id"].max() == 5
-    assert (rows["season_id"] == 24).sum() == 10
-    unpurged = production.train_rows(features(), season=25, v=8, horizon=3, purge=False)
-    assert unpurged.loc[unpurged["season_id"] == 25, "gameweek_id"].max() == 7
-
-
-def test_latest_row_per_player():
-    data = pd.concat([features(), features().query("season_id == 25 and gameweek_id == 8")
-                      .assign(minutes_season_total=9999)])
-    rows = production.test_rows(data, season=25, v=8)
-    assert rows[["gameweek_id", "minutes_season_total"]].values.tolist() == [[8, 9999]]
+def test_test_rows_are_the_rows_of_gameweek_v():
+    features = pd.DataFrame({"season_id": [24, 25, 25, 25], "gameweek_id": [8, 7, 8, 8],
+                             "opta_code": [1, 1, 1, 2]})
+    assert refit.test_rows(features, season=25, v=8).index.tolist() == [2, 3]
 
 
 def test_fingerprint_changes_with_content():
     base = (28906, 170, 2537, 28000, 33000)
-    assert production.fingerprint(base) == production.fingerprint(base)
-    assert len(production.fingerprint(base)) == 8
-    assert production.fingerprint((*base[:-1], 33001)) != production.fingerprint(base)
+    assert refit.fingerprint(base) == refit.fingerprint(base)
+    assert len(refit.fingerprint(base)) == 8
+    assert refit.fingerprint((*base[:-1], 33001)) != refit.fingerprint(base)
 
 
 def test_table_name_is_validated():
-    assert production.check_table("processed.player_gw_features")
+    assert refit.check_table("processed.player_gw_features")
     with pytest.raises(ValueError):
-        production.check_table("processed.x; drop table y")
+        refit.check_table("processed.x; drop table y")
 
 
 def test_attach_fills_few_missing_and_raises_on_many():
