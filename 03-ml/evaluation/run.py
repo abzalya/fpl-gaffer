@@ -140,6 +140,9 @@ def main():
     args = parser.parse_args()
     if args.write_baselines and args.horizon:
         parser.error("--write-baselines needs all horizons; drop --horizon")
+    if args.write_baselines and (args.recipe or args.predictions):
+        parser.error("--write-baselines takes no --recipe or --predictions: "
+                     "their rows would end up in the baselines file")
     names = [name for name, _ in args.recipe + args.predictions]
     if len(names) != len(set(names)):
         parser.error("--recipe and --predictions names must be different")

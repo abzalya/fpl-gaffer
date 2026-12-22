@@ -1,27 +1,12 @@
-# Load the featuresfrom processed.player_gw_features.
-# Returns a DataFrame sorted by (season_id, gameweek_id) ready for walk-forward training.
-# Version: 1.1.0
+# What predict.py and promote.py read about the current season: the feature rows to
+# predict on, player availability and names, and gameweek numbers and deadlines.
+# Version: 1.2.0
 
 import pandas as pd
 from sqlalchemy import text
 
 from db.engine import engine
 from serving.model import ServingError
-
-
-def load_features(horizon: int): #all training rows where target is not null. 
-    
-    target_col = f"pts_target_h{horizon}" #target column name depends on horizon
-
-    query = f"""
-        SELECT *
-        FROM processed.player_gw_features
-        WHERE {target_col} IS NOT NULL
-        ORDER BY season_id ASC, gameweek_id ASC
-    """
-
-    df = pd.read_sql(query, engine)
-    return df
 
 
 def _scalar(query: str, **params):

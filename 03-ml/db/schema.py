@@ -38,8 +38,10 @@ Index("ix_training_runs_horizon", ml_training_runs.c.horizon)
 
 # 2. Model Artefacts
 # One row per saved (final) model file.
-# is_production = True marks the model actively used for predictions.
-# Only one row per horizon should have is_production = True at a time.
+# is_production = True marks the model actively used for predictions; a unique partial
+# index allows at most one such row per horizon. Training inserts rows with False:
+# only promote.py promotes, and it stores its decision in gate (null until judged).
+# Same column and index as 01-db/migrations/004_promotion_gate.sql.
 ml_model_artefacts = Table(
     "model_artefacts", ml_metadata,
     Column("id", BigInteger, primary_key=True, autoincrement=True),
@@ -58,11 +60,14 @@ ml_model_artefacts = Table(
     Column("avg_r2", Numeric(8, 4)),
     Column("is_production", Boolean, nullable=False, default=False),
     Column("promoted_at", TIMESTAMP(timezone=True)),                # when is_production was set True
+    Column("gate", JSONB(none_as_null=True)),                       # promote.py's last decision
 )
 
 Index("ix_model_artefacts_horizon", ml_model_artefacts.c.horizon)
 Index("ix_model_artefacts_is_production", ml_model_artefacts.c.is_production)
 Index("ix_model_artefacts_run_id", ml_model_artefacts.c.run_id)
+Index("uq_model_artefacts_production_horizon", ml_model_artefacts.c.horizon,
+      unique=True, postgresql_where=ml_model_artefacts.c.is_production)
 
 # 3. Predictions
 # One row per (player, predicted GW, horizon).

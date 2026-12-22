@@ -1,5 +1,5 @@
 # FPL Gaffer — ML Training Entry Point
-# Version: 2.0.0
+# Version: 2.1.0
 #
 # Usage:
 #   python main.py                                # train all horizons of config.yaml
@@ -13,6 +13,9 @@
 #   2. Scores those predictions, with the fixture rule, against the actual points
 #   3. Fits the final model on every usable row and saves it to artefacts/
 #   4. Logs the run to ml.training_runs and ml.model_artefacts
+#
+# Training never changes what is served: every model is registered with
+# is_production = FALSE. Only promote.py makes a model the production model.
 
 import argparse
 import sys
@@ -137,6 +140,8 @@ def main():
         )
         print(f"h{horizon}: {algorithm}, {len(feature_cols)} features, {len(rows)} rows, "
               f"mean MAE {avg_metrics['avg_mae']:.4f}, {artefact_path.name}", flush=True)
+
+    print(f"Not served yet. Next: python promote.py --run-id {run_id}")
 
 
 if __name__ == "__main__":

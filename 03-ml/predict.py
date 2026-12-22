@@ -42,7 +42,7 @@ def _production_horizons() -> list[int]:
             WHERE is_production = TRUE ORDER BY horizon
         """)).fetchall()
     if not rows:
-        raise ServingError("No production models found. Run main.py to train first.")
+        raise ServingError("No production models found. Run main.py to train, then promote.py.")
     return [r[0] for r in rows]
 
 
@@ -60,7 +60,7 @@ def _load_production_artefact(horizon: int) -> dict:
     if row is None:
         raise ServingError(
             f"No production model found for horizon h{horizon}. "
-            "Run main.py first to train and register a model."
+            "Run main.py to train a model, then promote.py to put it in production."
         )
     return dict(row)
 

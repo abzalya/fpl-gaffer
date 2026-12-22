@@ -1,5 +1,5 @@
 # Persists training run metadata, model artefact records, and predictions to the ml schema.
-# Version: 1.2.0
+# Version: 1.3.0
 
 import uuid
 from datetime import datetime, timezone
@@ -43,7 +43,7 @@ def save_run(
     avg_metrics: dict,
     artefacts_dir: Path,
 ):
-    
+    """Store a trained model. It is not served until promote() makes it production."""
     short_id = str(run_id)[:8]
     ts = run_at.strftime("%Y%m%d_%H%M%S")
     pkl_filename = f"{algorithm}_h{horizon}_{ts}_{short_id}.pkl"
@@ -77,14 +77,8 @@ def save_run(
     artefacts_dir.mkdir(parents=True, exist_ok=True)
     joblib.dump(final_model, artefact_path)
 
-    # 3. Demote existing production models for this horizon, then insert new one
+    # 3. Register the model, not in production
     with engine.begin() as conn:
-        conn.execute(
-            ml_model_artefacts.update()
-            .where(ml_model_artefacts.c.horizon == horizon)
-            .where(ml_model_artefacts.c.is_production == True)
-            .values(is_production=False)
-        )
         conn.execute(
             ml_model_artefacts.insert().values(
                 run_id=run_id,
@@ -100,12 +94,39 @@ def save_run(
                 avg_mae=avg_metrics["avg_mae"],
                 avg_rmse=avg_metrics["avg_rmse"],
                 avg_r2=avg_metrics["avg_r2"],
-                is_production=True,
-                promoted_at=datetime.now(timezone.utc),
+                is_production=False,
+                promoted_at=None,
             )
         )
 
     return artefact_path
+
+
+def promote(conn, artefact_id: int, horizon: int, gate: dict):
+    """Make one registered model the horizon's production model, in the caller's transaction."""
+    conn.execute(
+        ml_model_artefacts.update()
+        .where(ml_model_artefacts.c.horizon == horizon)
+        .where(ml_model_artefacts.c.is_production == True)
+        .values(is_production=False)
+    )
+    result = conn.execute(
+        ml_model_artefacts.update()
+        .where(ml_model_artefacts.c.id == artefact_id)
+        .where(ml_model_artefacts.c.horizon == horizon)
+        .values(is_production=True, promoted_at=datetime.now(timezone.utc), gate=gate)
+    )
+    if result.rowcount != 1:  # raising rolls the demotion back
+        raise ValueError(f"No model with id {artefact_id} for horizon h{horizon}")
+
+
+def record_gate(conn, artefact_id: int, gate: dict):
+    """Store the decision on a model that was not promoted."""
+    conn.execute(
+        ml_model_artefacts.update()
+        .where(ml_model_artefacts.c.id == artefact_id)
+        .values(gate=gate)
+    )
 
 
 def save_predictions(conn, rows: pd.DataFrame) -> int:
