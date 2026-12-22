@@ -2,14 +2,14 @@
 
 from sqlalchemy import ( 
     MetaData, Table, Column, BigInteger, Integer, SmallInteger, String, Numeric, 
-    Boolean, UniqueConstraint, Index)
+    Boolean, UniqueConstraint, Index, func)
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy import TIMESTAMP 
 
 ml_metadata = MetaData(schema="ml")
 
 # ML SCHEMA
-# Tables: ml.training_runs, ml.model_artefacts, ml.predictions
+# Tables: ml.training_runs, ml.model_artefacts, ml.predictions, ml.gw_evaluation
 # 1. Training Runs
 # One row per walk-forward fold per training execution.
 # run_id groups all folds that belong to the same run
@@ -90,3 +90,25 @@ ml_predictions = Table(
 
 Index("ix_predictions_predicted_gameweek_id", ml_predictions.c.predicted_gameweek_id)
 Index("ix_predictions_opta_code", ml_predictions.c.opta_code)
+
+# 4. Gameweek evaluation
+# One row per (season, gameweek, horizon, name), written by evaluate.py once the
+# gameweek is finished. name is 'model' or a baseline name.
+# Same definition as 01-db/migrations/003_gw_evaluation.sql.
+ml_gw_evaluation = Table(
+    "gw_evaluation", ml_metadata,
+    Column("season_id", SmallInteger, primary_key=True, autoincrement=False),
+    Column("gameweek_id", SmallInteger, primary_key=True, autoincrement=False),
+    Column("horizon", SmallInteger, primary_key=True, autoincrement=False),
+    Column("name", String(50), primary_key=True),
+    Column("run_id", UUID(as_uuid=True)),                              # the model's; NULL for baselines
+    Column("before_deadline", Boolean),                                # NULL for baselines
+    Column("n", Integer),
+    Column("n_active", Integer),
+    Column("spearman_active", Numeric(8, 4)),
+    Column("spearman_all", Numeric(8, 4)),
+    Column("top11", Numeric(8, 4)),
+    Column("top20", Numeric(8, 4)),
+    Column("mae", Numeric(8, 4)),                                      # NULL off the points scale
+    Column("evaluated_at", TIMESTAMP(timezone=True), server_default=func.now()),
+)
