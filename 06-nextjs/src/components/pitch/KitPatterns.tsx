@@ -42,6 +42,14 @@ export const KIT_PATTERNS: Record<string, KitDef> = {
       <path d="M17 5 Q21 10 25 10 Q29 10 33 5" fill="none" stroke={s} strokeWidth="1.2"/>
     </>
   },
+  BUR: { p:'#6C1D45', s:'#99D6EA', gkp:'#FFD700',
+    render: (p,s) => <>
+      <path d="M17 5 L9 13 L3 11 L1 21 L9 23 L9 48 L41 48 L41 23 L49 21 L47 11 L41 13 L33 5 Q29 10 25 10 Q21 10 17 5Z" fill={p}/>
+      <path d="M9 13 L3 11 L1 21 L9 23Z" fill={s}/>
+      <path d="M41 13 L47 11 L49 21 L41 23Z" fill={s}/>
+      <path d="M17 5 Q21 10 25 10 Q29 10 33 5" fill="none" stroke={s} strokeWidth="1.5"/>
+    </>
+  },
   BHA: { p:'#0057B8', s:'#FFFFFF', gkp:'#FFD700',
     render: (p,s) => <>
       <path d="M17 5 L9 13 L3 11 L1 21 L9 23 L9 48 L41 48 L41 23 L49 21 L47 11 L41 13 L33 5 Q29 10 25 10 Q21 10 17 5Z" fill={p}/>
@@ -55,6 +63,12 @@ export const KIT_PATTERNS: Record<string, KitDef> = {
       <path d="M17 5 L9 13 L3 11 L1 21 L9 23 L9 48 L41 48 L41 23 L49 21 L47 11 L41 13 L33 5 Q29 10 25 10 Q21 10 17 5Z" fill={p}/>
       <path d="M17 5 Q21 10 25 10 Q29 10 33 5" fill="none" stroke={s} strokeWidth="1.5"/>
       <line x1="9" y1="23" x2="41" y2="23" stroke={s} strokeWidth="1" opacity="0.3"/>
+    </>
+  },
+  COV: { p:'#8ED1F4', s:'#0B2A4A', gkp:'#FFD700',
+    render: (p,s) => <>
+      <path d="M17 5 L9 13 L3 11 L1 21 L9 23 L9 48 L41 48 L41 23 L49 21 L47 11 L41 13 L33 5 Q29 10 25 10 Q21 10 17 5Z" fill={p}/>
+      <path d="M17 5 Q21 10 25 10 Q29 10 33 5" fill="none" stroke={s} strokeWidth="1.5"/>
     </>
   },
   CRY: { p:'#1B458F', s:'#C4122E', gkp:'#FFD700',
@@ -78,11 +92,29 @@ export const KIT_PATTERNS: Record<string, KitDef> = {
       <path d="M17 5 Q21 10 25 10 Q29 10 33 5" fill="none" stroke={s} strokeWidth="1.5"/>
     </>
   },
+  HUL: { p:'#F5A12D', s:'#111111', gkp:'#00A86B',
+    render: (p,s) => <>
+      <path d="M17 5 L9 13 L3 11 L1 21 L9 23 L9 48 L41 48 L41 23 L49 21 L47 11 L41 13 L33 5 Q29 10 25 10 Q21 10 17 5Z" fill={p}/>
+      <rect x="16" y="5" width="4" height="43" fill={s}/>
+      <rect x="23" y="9" width="4" height="39" fill={s}/>
+      <rect x="30" y="5" width="4" height="43" fill={s}/>
+      <path d="M17 5 Q21 10 25 10 Q29 10 33 5" fill="none" stroke={s} strokeWidth="1.5"/>
+    </>
+  },
   IPS: { p:'#0044A9', s:'#FFFFFF', gkp:'#FFD700',
     render: (p,s) => <>
       <path d="M17 5 L9 13 L3 11 L1 21 L9 23 L9 48 L41 48 L41 23 L49 21 L47 11 L41 13 L33 5 Q29 10 25 10 Q21 10 17 5Z" fill={p}/>
       <path d="M17 5 Q21 10 25 10 Q29 10 33 5" fill="none" stroke={s} strokeWidth="1.5"/>
       <line x1="9" y1="23" x2="41" y2="23" stroke={s} strokeWidth="1" opacity="0.25"/>
+    </>
+  },
+  LEE: { p:'#FFFFFF', s:'#FFCD00', gkp:'#FF6B6B',
+    render: (p,s) => <>
+      <path d="M17 5 L9 13 L3 11 L1 21 L9 23 L9 48 L41 48 L41 23 L49 21 L47 11 L41 13 L33 5 Q29 10 25 10 Q21 10 17 5Z" fill={p} stroke="#1D428A" strokeWidth="1"/>
+      <path d="M9 13 L9 23 L3 11Z" fill={s}/>
+      <path d="M41 13 L41 23 L47 11Z" fill={s}/>
+      <path d="M17 5 Q21 10 25 10 Q29 10 33 5" fill="none" stroke={s} strokeWidth="2.5"/>
+      <path d="M17 5 Q21 10 25 10 Q29 10 33 5" fill="none" stroke="#1D428A" strokeWidth="1"/>
     </>
   },
   LEI: { p:'#003090', s:'#FDBE11', gkp:'#FF6B6B',
@@ -137,6 +169,15 @@ export const KIT_PATTERNS: Record<string, KitDef> = {
       <path d="M17 5 L9 13 L3 11 L1 21 L9 23 L9 48 L25 48 L25 5 Q21 10 17 5Z" fill={p}/>
       <path d="M25 5 L25 48 L41 48 L41 23 L49 21 L47 11 L41 13 L33 5 Q29 10 25 10Z" fill={s}/>
       <path d="M17 5 L9 13 L3 11 L1 21 L9 23 L9 48 L41 48 L41 23 L49 21 L47 11 L41 13 L33 5 Q29 10 25 10 Q21 10 17 5Z" fill="none" stroke={s} strokeWidth="0.5"/>
+    </>
+  },
+  SUN: { p:'#EB172B', s:'#FFFFFF', gkp:'#00A86B',
+    render: (p,s) => <>
+      <path d="M17 5 L9 13 L3 11 L1 21 L9 23 L9 48 L41 48 L41 23 L49 21 L47 11 L41 13 L33 5 Q29 10 25 10 Q21 10 17 5Z" fill={p}/>
+      <rect x="16" y="5" width="4" height="43" fill={s}/>
+      <rect x="23" y="9" width="4" height="39" fill={s}/>
+      <rect x="30" y="5" width="4" height="43" fill={s}/>
+      <path d="M17 5 Q21 10 25 10 Q29 10 33 5" fill="none" stroke="#111111" strokeWidth="1.5"/>
     </>
   },
   TOT: { p:'#FFFFFF', s:'#132257', gkp:'#FFD700',
