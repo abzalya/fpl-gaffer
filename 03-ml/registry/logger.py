@@ -1,5 +1,5 @@
 # Persists training run metadata, model artefact records, and predictions to the ml schema.
-# Version: 1.1.0
+# Version: 1.2.0
 
 import uuid
 from datetime import datetime, timezone
@@ -12,6 +12,21 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from db.engine import engine
 from db.schema import ml_training_runs, ml_model_artefacts, ml_predictions
+
+ARTEFACTS_DIR = Path(__file__).resolve().parents[1] / "artefacts"
+
+
+def resolve_artefact(stored_path: str) -> Path:
+    """Path of a registered model file, wherever the repository lives.
+
+    Only the file name of the stored path counts; older rows hold absolute paths.
+    """
+    name = stored_path.replace("\\", "/").rsplit("/", 1)[-1]
+    path = ARTEFACTS_DIR / name
+    if not path.is_file():
+        raise FileNotFoundError(f"Model file {name} is missing from {ARTEFACTS_DIR}")
+    return path
+
 
 def save_run(
     *,
@@ -77,7 +92,7 @@ def save_run(
                 triggered_by=triggered_by,
                 algorithm=algorithm,
                 horizon=horizon,
-                artefact_path=str(artefact_path),
+                artefact_path=pkl_filename,
                 feature_cols=feature_cols,
                 feature_importances=feature_importances,
                 config_snapshot=config_snapshot,
@@ -93,37 +108,9 @@ def save_run(
     return artefact_path
 
 
-def save_predictions(
-    *,
-    run_id: uuid.UUID,
-    predicted_at: datetime,
-    horizon: int,
-    features_df: pd.DataFrame,
-    predicted_points: list[float],
-    current_gw: int,  # NEW: global current GW passed explicitly
-):
-
-    rows = [
-        {
-            "run_id": run_id,
-            "predicted_at": predicted_at,
-            "opta_code": int(row["opta_code"]),
-            "season_id": int(row["season_id"]),
-            # OLD: used row["gameweek_id"] — blank-GW players were tagged with GW-1,
-            # making the optimizer's MAX(features_gameweek_id) filter exclude them.
-            # "features_gameweek_id": int(row["gameweek_id"]),
-            # "predicted_gameweek_id": int(row["gameweek_id"]) + horizon,
-            # NEW: always tag with the global current GW so all players are consistent.
-            "features_gameweek_id": current_gw,
-            "predicted_gameweek_id": current_gw + horizon,
-            "horizon": horizon,
-            "predicted_points": round(float(pts), 4),
-            "actual_points": None,
-        }
-        for (_, row), pts in zip(features_df.iterrows(), predicted_points)
-    ]
-
-    stmt = pg_insert(ml_predictions).values(rows)
+def save_predictions(conn, rows: pd.DataFrame) -> int:
+    """Upsert prediction rows on the caller's connection, so the caller owns the transaction."""
+    stmt = pg_insert(ml_predictions).values(rows.to_dict("records"))
     stmt = stmt.on_conflict_do_update(
         constraint="uq_predictions_player_gw_horizon",
         set_={
@@ -133,8 +120,5 @@ def save_predictions(
             "predicted_points": stmt.excluded.predicted_points,
         },
     )
-
-    with engine.begin() as conn:
-        conn.execute(stmt)
-
+    conn.execute(stmt)
     return len(rows)

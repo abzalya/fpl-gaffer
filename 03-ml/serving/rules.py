@@ -10,6 +10,8 @@ SINGLE_MULTIPLIER = 1.0
 DOUBLE_MULTIPLIER = 1.8
 TRIPLE_MULTIPLIER = 2.5  # three or more
 
+GONE_STATUSES = ("u", "n")  # left the club or the league, not eligible
+
 
 def fixture_multiplier(fixture_count):
     """Multiplier for a fixture count; accepts a scalar or a pandas Series."""
@@ -22,3 +24,15 @@ def fixture_multiplier(fixture_count):
     if isinstance(fixture_count, pd.Series):
         return pd.Series(result, index=fixture_count.index, name=fixture_count.name)
     return float(result)
+
+
+def availability_multiplier(status: pd.Series, chance: pd.Series, horizon: int) -> pd.Series:
+    """Multiplier for a player's status and chance of playing (percent).
+
+    FPL's chance refers to the next gameweek only, and realised points scale with it
+    there, so it applies at horizon 1. A player who is gone scores 0 at every horizon.
+    """
+    result = pd.Series(1.0, index=status.index)
+    if horizon == 1:
+        result = (pd.to_numeric(chance).astype(float) / 100).fillna(1.0)
+    return result.mask(status.isin(GONE_STATUSES), 0.0)
