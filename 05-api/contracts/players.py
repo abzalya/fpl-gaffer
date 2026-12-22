@@ -18,7 +18,7 @@ class PlayerResponse(BaseModel):
     club_short: str
     position: str
     price: Decimal
-    status: str
+    status: str | None
     predicted_pts_h1: float | None
     predicted_pts_h2: float | None
     predicted_pts_h3: float | None
