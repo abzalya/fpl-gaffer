@@ -241,16 +241,22 @@ def main():
     if not args.final:
         return
 
-    features, average, replays = refit.load_table(engine), load_average(engine), []
+    features, average = refit.load_table(engine), load_average(engine)
+    replays, errors = [], []
     for season in REPLAY_STARTS:
         last = int(average.loc[average["season_id"] == season, "gameweek_id"].max())
         replays.append(replay_season(engine, configs, season, last, features, history))
         folds = [(season, g) for g in range(REPLAY_STARTS[season][0], last + 1)]
-        errors = score_models(build_panel(history, positions, 1, folds),
-                              predict_all(engine, configs, 1, folds), 1)
+        errors.append(score_models(build_panel(history, positions, 1, folds),
+                                   predict_all(engine, configs, 1, folds), 1))
         sections.append(f"## Season 20{season}/{season + 1}, GW{folds[0][1]}-{last}\n\n"
-                        f"{season_table(replays[-1], average, errors)}")
+                        f"{season_table(replays[-1], average, errors[-1])}")
         print(sections[-1], end="\n\n", flush=True)
+
+    together = {name: pd.concat([e[name] for e in errors]) for name in errors[0]}
+    sections.append("## Both seasons together\n\n"
+                    f"{season_table(pd.concat(replays), average, together)}")
+    print(sections[-1], end="\n\n", flush=True)
 
     REPLAY_DIR.mkdir(exist_ok=True)
     pd.concat(replays).to_csv(REPLAY_DIR / "season_replays.csv", index=False)

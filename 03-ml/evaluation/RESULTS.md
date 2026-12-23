@@ -10,6 +10,7 @@
 - `top11`: mean actual points of the 11 highest predictions.
 - `top20`: share of the 20 highest predictions that are among the 20 highest actual scores. Ties break by lowest opta_code.
 - `mae`: mean absolute error over all players. It means nothing for `minutes_rolling_3`, `ict_index_rolling_3` and `price`, which are not on the points scale.
+- `rmse`: root mean squared error over all players, with the same exception. Added on 2026-12-23 after the tables below; it is in [LEADERBOARD.md](LEADERBOARD.md).
 - `n`, `n_active`: pool and active players.
 
 **Names.** `+rule` multiplies by the fixture multiplier (0, 1.0, 1.8, 2.5 for 0, 1, 2, 3+ fixtures). `production` is the recipe (algorithm, columns, hyperparameters) of the production rows in `ml.model_artefacts`; a name given with `--recipe` is the recipe of that YAML file. Both are refitted for each fold, purged: within the season a training row is used only if gameweek + h is at or before the feature gameweek. They are not the scores of the stored model files.
@@ -365,3 +366,48 @@ The rules are in `evaluation/gate.py` and were fixed before any candidate was sc
 This decision depends on the choice of primary metric. Active players were chosen before any candidate was built, because about half of the pool never plays and ties at 0 decide the figure over all players. With `spearman_all` as the primary metric, `lean_blend` would have passed at all three horizons: h1 +0.004 [+0.002, +0.006], h2 +0.008 [+0.005, +0.011], h3 +0.005 [+0.002, +0.008] on the selection folds, and positive on the holdout.
 
 So production is run dbdb484f at h1 and the model of May 2026 (e9866981) at h2 and h3.
+
+## Model comparison and season replays, 2026-12-23
+
+The tables are in [LEADERBOARD.md](LEADERBOARD.md); `python -m evaluation.leaderboard --final` rewrites them. The models are listed in `leaderboard.yaml`. The list and the replay settings were fixed before any of the new models was scored on the holdout or replayed.
+
+**Which measure.** Three questions, three measures:
+
+- *Which player is better?* `spearman_active`, the measure used to rank. The solver chooses between players, so order matters most.
+- *Is the number itself right?* RMSE. It matters when a gain is weighed against a 4-point hit. RMSE is lowest for the average outcome, which is what expected points are. MAE is lowest for the median, and most players score 0 to 2, so MAE rewards predictions that are too low: multiplying the production model's h1 predictions by 0.6 improves MAE from 1.01 to 0.88 and worsens RMSE from 1.93 to 2.01.
+- *Does it win points?* The replay against the average manager. It is what counts, and also the noisiest.
+
+**Encodings** (XGBoost, selection folds, mean of three horizons, difference from the 97 columns in use):
+
+| change | active Spearman | RMSE |
+| --- | --- | --- |
+| position one-hot | -0.003 [-0.006, +0.000] | -0.000 [-0.002, +0.002] |
+| position, club and next opponent one-hot | -0.005 [-0.012, +0.002] | +0.002 [-0.002, +0.006] |
+| all clubs, position and status one-hot | -0.005 [-0.012, +0.004] | +0.000 [-0.004, +0.004] |
+| no club or opponent at all | -0.007 [-0.015, +0.001] | +0.002 [-0.003, +0.007] |
+| the 23 columns of `lean_blend` | +0.006 [-0.008, +0.020] | -0.011 [-0.018, -0.004] |
+
+One-hot encoding brings nothing measurable to trees; fewer columns do. A random forest at h1 showed the same for one-hot columns. Adding one-hot clubs to the 23 columns changed neither measure for the linear model, XGBoost, extra trees or the mix: all 24 intervals contained 0. Clubs are described by their expected goals over six matches instead. Position is one-hot in the new recipes because a linear model needs it.
+
+**Model types.** Ten were tried on the selection folds with the same columns: random forest, extra trees, XGBoost (squared error, Poisson, Tweedie, two-part), scikit-learn boosting (squared error, Poisson), ridge and Poisson regression. They differ by at most 0.02 in active Spearman at h1 and h2 and 0.034 at h3. XGBoost and extra trees then got 12 settings each, ridge 5. The proposal, `linear_xgboost`, is the plain mean of ridge regression and XGBoost.
+
+**How the replay works.** `season.py`. Before each gameweek every model is refitted on what was known then, and the app's solver picks squad, line-up and captain at the app's default horizon of 2. FPL rules apply: £100.0m, one free transfer a week with up to five saved, 4 points per extra transfer, substitutions, vice-captain, half of a price rise kept on a sale. Five managers per season start in different gameweeks, and a gameweek's points are their mean. Points are after the cost of extra transfers. `average manager` is FPL's own `average_entry_score`.
+
+What makes the replay harder than real life: no chips (the average manager's score includes them) and no injury news (not stored for past gameweeks). What makes it easier: each manager starts mid-season with a free choice of squad, and the fixture counts are the final ones. Season 25 starts at GW6 because the models need earlier gameweeks to learn from, and ends at GW37 because GW38 was never ingested. Its GW12-31 were also used to design the new models.
+
+**Reading the replays.**
+
+- Over 47 gameweeks the current model gained 2.3 points a gameweek on the average manager [-0.6, +5.2] and `linear_xgboost` 3.2 [+0.8, +5.6]. Most of it comes from 2025/26; in 2026/27 no gain or loss is distinguishable from 0, except the loss of `form`.
+- No model beats the current one in points: every interval of a difference contains 0. The spread between managers with the same model but another starting week is as large as the spread between models.
+- Recent form (`form`) loses 10.6 points a gameweek, although its MAE is close to the models'. It chases last week's scorers and pays for 2.6 hits a week.
+- About one gameweek in two has a starter who does not play, and about one of the four substitutes plays. Injury news and a better bench are worth more study than another algorithm.
+
+**What the gate says about `linear_xgboost`** (dry run on a copy of the database, nothing promoted):
+
+| horizon | active Spearman on selection, needs lower bound > 0 | holdout | decision |
+| --- | --- | --- | --- |
+| h1 | +0.0139 [-0.0035, +0.0299] | +0.0094 | would be refused |
+| h2 | +0.0189 [+0.0021, +0.0338] | +0.0127 | would be promoted |
+| h3 | +0.0214 [+0.0104, +0.0329] | +0.0130 | would be promoted |
+
+`extra_trees` did slightly better than the proposal on the holdout and in the replays. Choosing it for that reason would be tuning on the holdout, so it stays a candidate for gameweeks after GW16.

@@ -18,7 +18,7 @@ FPL API -> 01-db -> Postgres -> 02-dbt -> 03-ml -> 04-optimizer <- 05-api <- 06-
 
 ## Set up
 
-Needs Python 3.13, Postgres and [bun](https://bun.sh).
+Needs Python 3.13, Postgres and [bun](https://bun.sh). On macOS, XGBoost also needs `brew install libomp`.
 
 ```bash
 python3.13 -m venv .venv
@@ -73,7 +73,7 @@ cd 03-ml && ../.venv/bin/python main.py
 cd 03-ml && ../.venv/bin/python promote.py --run-id <id>
 ```
 
-`promote.py` compares the new model with the current one on the same gameweeks and promotes it only if fixed rules hold. The decision and its numbers are stored with the model. A recipe is one YAML file: `config.yaml` is the production recipe, `config_lean_blend.yaml` a candidate.
+`promote.py` compares the new model with the current one on the same gameweeks and promotes it only if fixed rules hold. The decision and its numbers are stored with the model. A recipe is one YAML file: `config.yaml` is the production recipe; `config_lean_blend.yaml` and `config_linear_xgboost.yaml` are candidates.
 
 ## How good is it?
 
@@ -90,6 +90,18 @@ Measured on 19 gameweeks kept apart while the candidate was designed (2025/26 GW
 - For ranking active players, recent minutes are nearly as good. The model's lead is not proven: on the 20 design gameweeks the two were equal.
 - Over all players, including those who do not play, recent form ranks better than the model.
 - The candidate has a clearly lower error, but its ranking gain is within the noise, so the gate refused it.
+
+### Against the average manager
+
+A simulated manager follows the app through past gameweeks under the FPL rules, without chips or injury news. FPL publishes the average score of all managers for each gameweek.
+
+| Points per gameweek above the average manager | 2025/26, GW6-37 | 2026/27, GW2-16 | Both |
+|---|---|---|---|
+| Production model | +3.9 | -1.0 | +2.3 (-0.6 to +5.2) |
+| Candidate `linear_xgboost` | +3.9 | +1.7 | +3.2 (+0.8 to +5.6) |
+| Points in the last 3 gameweeks | -9.5 | -13.0 | -10.6 (-14.8 to -6.0) |
+
+The brackets are 95% intervals. No candidate beats the production model in points by more than chance. All models are ranked in [`03-ml/evaluation/LEADERBOARD.md`](03-ml/evaluation/LEADERBOARD.md); `python -m evaluation.leaderboard` reruns the ranking.
 
 Every number, the pinned folds and the rules are in [`03-ml/evaluation/RESULTS.md`](03-ml/evaluation/RESULTS.md). To score a recipe yourself:
 

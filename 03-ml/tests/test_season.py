@@ -110,6 +110,14 @@ def test_transfers_beyond_the_free_ones_cost_four_points(solver):
     assert played["points"].tolist() == [24, 20]
 
 
+def test_the_price_paid_is_remembered_between_gameweeks(solver):
+    features, prices, results, predictions = league()
+    prices["price"] = prices["gameweek_id"].map({1: 50, 2: 50, 3: 52, 4: 53, 5: 53})
+    played = replay(features, prices, results, predictions, range(2, 5), solver)
+    # 250 in the bank; each of 15 players bought at 50 sells for 51 at both 52 and 53
+    assert played["value"].tolist() == [1000, 1015, 1015]
+
+
 def test_only_prices_and_players_known_at_the_deadline_are_used(solver):
     features, prices, results, predictions = league()
     before = replay(features, prices, results, predictions, range(2, 4), solver)
