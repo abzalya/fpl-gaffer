@@ -43,6 +43,13 @@ def test_top20_and_counts():
     assert result["spearman_all"] == pytest.approx(0.25)
 
 
+def test_mae_and_rmse():
+    df = fold(4).assign(pred=lambda d: d["actual"] + [0, 0, 0, 4])
+    result = score_fold(df, "pred")
+    assert result["mae"] == pytest.approx(1.0)
+    assert result["rmse"] == pytest.approx(2.0)
+
+
 def test_missing_prediction_raises():
     with pytest.raises(ValueError):
         score_fold(fold().assign(pred=float("nan")), "pred")

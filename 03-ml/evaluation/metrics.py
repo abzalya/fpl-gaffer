@@ -35,13 +35,15 @@ def score_fold(df: pd.DataFrame, pred_col: str) -> dict:
 
     picked = _top(df, pred_col, 20)
     best = _top(df, "actual", 20)
+    error = df[pred_col].astype(float) - df["actual"]
     return {
         "spearman_active": float(np.mean(list(by_position.values()))),
         **by_position,
         "spearman_all": float(np.mean(every)),
         "top11": float(_top(df, pred_col, 11)["actual"].mean()),
         "top20": float(picked["opta_code"].isin(best["opta_code"]).mean()),
-        "mae": float((df[pred_col].astype(float) - df["actual"]).abs().mean()),
+        "mae": float(error.abs().mean()),
+        "rmse": float(np.sqrt((error ** 2).mean())),
         "n": len(df),
         "n_active": len(active),
     }

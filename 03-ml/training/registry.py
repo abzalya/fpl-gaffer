@@ -6,4 +6,5 @@
 ALGORITHM_REGISTRY = {
     "random_forest": "training.random_forest",
     "lean_blend": "training.lean_blend",
+    "mix": "training.mix",
 }

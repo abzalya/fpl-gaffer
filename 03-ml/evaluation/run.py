@@ -25,11 +25,11 @@ from serving.rules import fixture_multiplier
 HORIZONS = [1, 2, 3]
 NAIVE = ["pts_rolling_3", "minutes_rolling_3", "ict_index_rolling_3", "price"]
 REFERENCE = "production+rule"
-MAIN_METRICS = ["spearman_active", "spearman_all", "top11", "top20", "mae"]
+MAIN_METRICS = ["spearman_active", "spearman_all", "top11", "top20", "mae", "rmse"]
 METRICS = (
     ["spearman_active"]
     + [f"spearman_active_{name}" for name in POSITIONS.values()]
-    + ["spearman_all", "top11", "top20", "mae", "n", "n_active"]
+    + ["spearman_all", "top11", "top20", "mae", "rmse", "n", "n_active"]
 )
 MAX_MISSING = 0.01
 BASELINES_PATH = Path(__file__).parent / "baselines" / "selection.csv"
