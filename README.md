@@ -73,7 +73,7 @@ cd 03-ml && ../.venv/bin/python main.py
 cd 03-ml && ../.venv/bin/python promote.py --run-id <id>
 ```
 
-`promote.py` compares the new model with the current one on the same gameweeks and promotes it only if fixed rules hold. The decision and its numbers are stored with the model. A recipe is one YAML file: `config.yaml` is the production recipe; `config_lean_blend.yaml` and `config_linear_xgboost.yaml` are candidates.
+`promote.py` compares the new model with the current one on the same gameweeks and promotes it only if fixed rules hold. The decision and its numbers are stored with the model. A recipe is one YAML file: `config.yaml` is in production for the next gameweek and `config_linear_xgboost.yaml` for the two after it; `config_lean_blend.yaml` is a candidate.
 
 ## How good is it?
 
@@ -97,11 +97,12 @@ A simulated manager follows the app through past gameweeks under the FPL rules, 
 
 | Points per gameweek above the average manager | 2025/26, GW6-37 | 2026/27, GW2-16 | Both |
 |---|---|---|---|
-| Production model | +3.9 | -1.0 | +2.3 (-0.6 to +5.2) |
-| Candidate `linear_xgboost` | +3.9 | +1.7 | +3.2 (+0.8 to +5.6) |
+| In production | +3.7 | -1.4 | +2.1 (-1.0 to +5.3) |
+| `config.yaml` at every horizon | +3.9 | -1.0 | +2.3 (-0.6 to +5.2) |
+| `linear_xgboost` at every horizon | +3.9 | +1.7 | +3.2 (+0.8 to +5.6) |
 | Points in the last 3 gameweeks | -9.5 | -13.0 | -10.6 (-14.8 to -6.0) |
 
-The brackets are 95% intervals. No candidate beats the production model in points by more than chance. All models are ranked in [`03-ml/evaluation/LEADERBOARD.md`](03-ml/evaluation/LEADERBOARD.md); `python -m evaluation.leaderboard` reruns the ranking.
+The brackets are 95% intervals. The differences between the first three rows are within chance. All models are ranked in [`03-ml/evaluation/LEADERBOARD.md`](03-ml/evaluation/LEADERBOARD.md); `python -m evaluation.leaderboard` reruns the ranking.
 
 Every number, the pinned folds and the rules are in [`03-ml/evaluation/RESULTS.md`](03-ml/evaluation/RESULTS.md). To score a recipe yourself:
 

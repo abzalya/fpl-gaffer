@@ -402,12 +402,40 @@ What makes the replay harder than real life: no chips (the average manager's sco
 - Recent form (`form`) loses 10.6 points a gameweek, although its MAE is close to the models'. It chases last week's scorers and pays for 2.6 hits a week.
 - About one gameweek in two has a starter who does not play, and about one of the four substitutes plays. Injury news and a better bench are worth more study than another algorithm.
 
-**What the gate says about `linear_xgboost`** (dry run on a copy of the database, nothing promoted):
+**What the gate says about `linear_xgboost`** (run 2ee7ee96; h1 judged on a copy of the database, h2 and h3 promoted on 2026-12-23):
 
 | horizon | active Spearman on selection, needs lower bound > 0 | holdout | decision |
 | --- | --- | --- | --- |
 | h1 | +0.0139 [-0.0035, +0.0299] | +0.0094 | would be refused |
-| h2 | +0.0189 [+0.0021, +0.0338] | +0.0127 | would be promoted |
-| h3 | +0.0214 [+0.0104, +0.0329] | +0.0130 | would be promoted |
+| h2 | +0.0189 [+0.0021, +0.0338] | +0.0127 | promoted |
+| h3 | +0.0214 [+0.0104, +0.0329] | +0.0130 | promoted |
 
 `extra_trees` did slightly better than the proposal on the holdout and in the replays. Choosing it for that reason would be tuning on the holdout, so it stays a candidate for gameweeks after GW16.
+
+So production is run dbdb484f (`config.yaml`) at h1 and run 2ee7ee96 (`config_linear_xgboost.yaml`) at h2 and h3. In LEADERBOARD.md, `current` is the production of before that promotion: `config.yaml` at every horizon.
+
+## How far ahead to plan, 2026-12-23
+
+One-off replays with `season.py`, same managers and gameweeks as above, both seasons. The solver adds the expected points of the gameweeks it looks at, weighted 1, 0.8 and 0.6. Points are per gameweek above the average manager.
+
+| gameweeks planned | `config.yaml` everywhere | `linear_xgboost` everywhere | in production now (h1 `config.yaml`, h2 and h3 `linear_xgboost`) |
+| --- | --- | --- | --- |
+| 1 | -0.3 [-3.4, +3.1] | +3.9 [+1.1, +6.6] | the same as `config.yaml` |
+| 2 (default of the app) | +2.3 [-0.6, +5.2] | +3.2 [+0.8, +5.6] | +2.1 [-1.0, +5.3] |
+| 3 | +3.0 [-0.3, +6.4] | +4.0 [+1.4, +6.6] | +2.4 [-0.4, +5.1] |
+
+- With `config.yaml`, planning further ahead than one gameweek pays: +2.6 [+0.5, +4.9] for two and +3.3 [+0.5, +6.3] for three. With `linear_xgboost` it makes no measurable difference. Three against two is not distinguishable for either.
+- Weighing the three gameweeks equally instead of 1, 0.8 and 0.6 gave no consistent change: +2.0 for `config.yaml`, +5.0 for `linear_xgboost`, +3.4 for production, with more transfers (1.2 to 1.6).
+- Planning ahead does not limit transfers. At every horizon a manager made 1.0 to 1.3 transfers a gameweek and never kept a free one, because the solver counts a free transfer as costing nothing.
+- The production mix of recipes is not better in points than `config.yaml` everywhere: -0.3 [-2.3, +2.0] at horizon 2 and -0.6 [-2.8, +1.5] at horizon 3. The gate promotes on ranking and error at one horizon, not on points.
+
+Charging the solver for each transfer, at horizon 3 (exploratory; not in the app):
+
+| points charged per transfer | transfers | paid transfers | gameweeks without a transfer | points against no charge |
+| --- | --- | --- | --- | --- |
+| 0 | 1.14 to 1.32 | 0.14 to 0.32 | 0% | |
+| 1 | 0.99 to 1.14 | 0.02 to 0.14 | 1% to 13% | -1.0 to +0.8 |
+| 2 | 0.89 to 1.05 | 0.00 to 0.05 | 4% to 30% | +0.3 to +1.7 |
+| 3 | 0.81 to 0.94 | 0.01 to 0.02 | 15% to 43% | +0.5 to +0.7 |
+
+The ranges are over the three model combinations. One of the nine differences in points excludes 0 (`config.yaml` at 2 points, +1.7 [+0.4, +3.0]), so a charge saves transfers without a sign of costing points, and a gain is not proven.
