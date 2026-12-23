@@ -1,5 +1,5 @@
 # Optimizer config
-# Version: 1.1.0
+# Version: 1.2.0
 
 constraints:
   max_budget: 100
@@ -22,4 +22,7 @@ constraints:
     3: 0.6
   bench_cost_modifier: 0.01
   hit_cost: 4
+  # Expected points a transfer must bring to be worth making, free or not: a free one can
+  # be saved for later. 0 switches it off.
+  transfer_cost: 2
   solver_time_limit_seconds: 20

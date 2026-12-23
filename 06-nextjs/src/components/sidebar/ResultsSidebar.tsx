@@ -64,6 +64,8 @@ export function ResultsSidebar({ result, chip, allPlayers, gameweek, onBack }: R
   const transfersIn = result.transfers_in?.transfers ?? [];
   const transfersOut = result.transfers_out?.transfers ?? [];
   const hasTransfers = transfersIn.length > 0;
+  // transfers_in is null for a squad built from scratch
+  const keepsSquad = result.transfers_in != null && !hasTransfers;
 
   // Cost analysis
   const soldTotal = transfersOut.reduce((s, t) => s + t.price, 0);
@@ -232,6 +234,17 @@ export function ResultsSidebar({ result, chip, allPlayers, gameweek, onBack }: R
       )}
 
       {/* Transfers */}
+      {keepsSquad && (
+        <>
+          <Divider/>
+          <div>
+            <SectionLabel>Transfers</SectionLabel>
+            <div style={{ fontSize: 11, color: theme.text2, lineHeight: 1.5 }}>
+              Keep your squad. No transfer gains enough points to be worth making.
+            </div>
+          </div>
+        </>
+      )}
       {hasTransfers && (
         <>
           <Divider/>

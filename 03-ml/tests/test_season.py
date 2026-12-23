@@ -88,7 +88,9 @@ def league(weeks=5):
 
 @pytest.fixture(scope="module")
 def solver():
-    return load_solver()
+    """The app's solver without its charge per transfer, so that any gain uses a free one."""
+    select_squad, constraints = load_solver()
+    return select_squad, {**constraints, "transfer_cost": 0}
 
 
 def test_an_unchanged_forecast_needs_no_transfers(solver):

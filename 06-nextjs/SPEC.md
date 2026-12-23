@@ -48,7 +48,7 @@ Shows the optimised starting XI in auto-formation (from optimizer `is_starter` f
 - **Back to Setup** button — returns to setup, preserving the squad state
 - **Expected Points** — xP cards per GW + total
 - **Captain** — one card per GW showing recommended captain, fixture, and doubled xP (tripled in the first GW with Triple Captain, which changes the display only, not the squad)
-- **Transfers** — OUT → IN pairs with prices and net spend
+- **Transfers** — OUT → IN pairs with prices and net spend, or a line that says to keep the squad. The optimiser asks more than 2 expected points of every transfer (`transfer_cost` in `04-optimizer/config.yaml`), so a week without one is normal
 - **Cost Analysis** — sold / bought / net spend totals
 
 ---

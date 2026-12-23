@@ -4,6 +4,8 @@
 proposed: linear_xgboost
 
 models:
+  random_forest:
+    config: config.yaml
   lean_blend:
     config: config_lean_blend.yaml
   linear_xgboost:

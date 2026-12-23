@@ -41,8 +41,9 @@ def first_squad_codes(pool):
     return {p["opta_code"] for p in pool if p["opta_code"] % 100 < SQUAD_SIZE[p["position"]]}
 
 
-def solve(pool, budget=100, chip=None, locked=(), existing=(), free_transfers=1):
-    return select_squad(pool, WEIGHTS, budget, chip, list(locked), set(existing), free_transfers, CONSTRAINTS)
+def solve(pool, budget=100, chip=None, locked=(), existing=(), free_transfers=1, transfer_cost=2):
+    constraints = {**CONSTRAINTS, "transfer_cost": transfer_cost}
+    return select_squad(pool, WEIGHTS, budget, chip, list(locked), set(existing), free_transfers, constraints)
 
 
 def codes_of(package, key="squad"):
@@ -111,17 +112,26 @@ def test_budget_and_club_limit_are_respected():
     assert sum(p["club"] == "Stars" for p in squad) == 1  # 14 x 4.0 + 12.0 = 68; two stars would be 76
 
 
+# A gain of g points a gameweek is worth 2.4 x g over the three weighted gameweeks. A free
+# transfer must bring more than the transfer cost (2), a paid one more than 2 + 4.
 @pytest.mark.parametrize("chip", [None, "bench_boost", "triple_captain"])
-def test_tiny_gains_do_not_buy_hits(chip):
-    pool = make_pool(points=5.5)
+@pytest.mark.parametrize("gain, transfer_cost, expected", [
+    (0.5, 2, 0),  # 1.2: not even worth the free transfer
+    (1.0, 2, 1),  # 2.4: worth the free one, not a hit
+    (2.0, 2, 1),  # 4.8: a hit alone would pay, a hit and the transfer cost do not
+    (0.5, 0, 1),  # without the cost any gain uses the free one
+])
+def test_small_gains_do_not_spend_transfers(chip, gain, transfer_cost, expected):
+    pool = make_pool(points=5.0 + gain)
     existing = first_squad_codes(pool)
     set_points(pool, existing, 5.0)
 
-    _, transfers_in, transfers_out, hits, status, _ = solve(pool, chip=chip, existing=existing)
+    _, transfers_in, transfers_out, hits, status, _ = solve(
+        pool, chip=chip, existing=existing, transfer_cost=transfer_cost)
 
     assert status == "optimal"
-    assert len(transfers_in["transfers"]) == 1
-    assert len(transfers_out["transfers"]) == 1
+    assert len(transfers_in["transfers"]) == expected
+    assert len(transfers_out["transfers"]) == expected
     assert hits == 0
 
 

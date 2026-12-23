@@ -369,7 +369,7 @@ So production is run dbdb484f at h1 and the model of May 2026 (e9866981) at h2 a
 
 ## Model comparison and season replays, 2026-12-23
 
-The tables are in [LEADERBOARD.md](LEADERBOARD.md); `python -m evaluation.leaderboard --final` rewrites them. The models are listed in `leaderboard.yaml`. The list and the replay settings were fixed before any of the new models was scored on the holdout or replayed.
+[LEADERBOARD.md](LEADERBOARD.md) holds the latest tables; `python -m evaluation.leaderboard --final` rewrites them. The replay numbers in this section are from its first version (commit `1032472`), before the solver charged for transfers. The models are listed in `leaderboard.yaml`. The list and the replay settings were fixed before any of the new models was scored on the holdout or replayed.
 
 **Which measure.** Three questions, three measures:
 
@@ -412,7 +412,7 @@ What makes the replay harder than real life: no chips (the average manager's sco
 
 `extra_trees` did slightly better than the proposal on the holdout and in the replays. Choosing it for that reason would be tuning on the holdout, so it stays a candidate for gameweeks after GW16.
 
-So production is run dbdb484f (`config.yaml`) at h1 and run 2ee7ee96 (`config_linear_xgboost.yaml`) at h2 and h3. In LEADERBOARD.md, `current` is the production of before that promotion: `config.yaml` at every horizon.
+So production is run dbdb484f (`config.yaml`) at h1 and run 2ee7ee96 (`config_linear_xgboost.yaml`) at h2 and h3. In this section and the next, `current` or `config.yaml` is the production of before that promotion: `config.yaml` at every horizon. In LEADERBOARD.md that recipe is `random_forest`, and `current` is production now.
 
 ## How far ahead to plan, 2026-12-23
 
@@ -429,7 +429,7 @@ One-off replays with `season.py`, same managers and gameweeks as above, both sea
 - Planning ahead does not limit transfers. At every horizon a manager made 1.0 to 1.3 transfers a gameweek and never kept a free one, because the solver counts a free transfer as costing nothing.
 - The production mix of recipes is not better in points than `config.yaml` everywhere: -0.3 [-2.3, +2.0] at horizon 2 and -0.6 [-2.8, +1.5] at horizon 3. The gate promotes on ranking and error at one horizon, not on points.
 
-Charging the solver for each transfer, at horizon 3 (exploratory; not in the app):
+Charging the solver for each transfer, at horizon 3 (exploratory):
 
 | points charged per transfer | transfers | paid transfers | gameweeks without a transfer | points against no charge |
 | --- | --- | --- | --- | --- |
@@ -439,3 +439,17 @@ Charging the solver for each transfer, at horizon 3 (exploratory; not in the app
 | 3 | 0.81 to 0.94 | 0.01 to 0.02 | 15% to 43% | +0.5 to +0.7 |
 
 The ranges are over the three model combinations. One of the nine differences in points excludes 0 (`config.yaml` at 2 points, +1.7 [+0.4, +3.0]), so a charge saves transfers without a sign of costing points, and a gain is not proven.
+
+## A charge per transfer, 2026-12-23
+
+`transfer_cost: 2` in `04-optimizer/config.yaml`: a transfer must bring more than 2 expected points over the gameweeks planned, free or not. Before testing it at every horizon, the rule was: build it in if, with the models in production at the app's default horizon of 2, it lowers paid transfers and the interval of the change in points does not lie below 0. It passed. Replays of the models in production, both seasons:
+
+| gameweeks planned | paid transfers per gameweek | gameweeks without a transfer | change in points per gameweek |
+| --- | --- | --- | --- |
+| 1 | 0.31 to 0.03 | 0% to 27% | +0.7 [-1.1, +2.5] |
+| 2 (default of the app) | 0.22 to 0.01 | 0% to 18% | -0.6 [-2.0, +0.7] |
+| 3 | 0.21 to 0.00 | 0% to 16% | +0.7 [-0.5, +2.0] |
+
+It saves transfers; it is not shown to win points. The replay also cannot show what a saved transfer is worth in an injury crisis, because it has no injury news.
+
+**The order by simulated points is not stable.** With the charge, `lean_blend` moved from +3.0 to +4.3 and `extra_trees` from +4.3 to +3.5, although their forecasts did not change. Production is at +1.5 [-1.4, +4.5], among the lowest, and no model's difference from it excludes 0 over both seasons except that of `form`. Use the order by Spearman and RMSE to choose a model and the replay as a check against losing to the average manager.

@@ -36,7 +36,8 @@ def select_squad(players, gw_weights, budget, user_chip, user_locked_players, us
             (selected[p['opta_code']] - starters[p['opta_code']]) * p['price'] for p in players)
         points_term = starter_pts - BENCH_COST_EPSILON * bench_cost
 
-    #hit penalty
+    #transfer penalty: every transfer costs a little, so that free ones are not spent on tiny gains,
+    #and each one beyond the free ones costs a hit
     #wildcard and free_hit chips are exempt
     transfer_penalty = 0
     if user_existing_opta_codes and user_chip not in ("wildcard", "free_hit"):
@@ -46,7 +47,8 @@ def select_squad(players, gw_weights, budget, user_chip, user_locked_players, us
             selected[p['opta_code']] for p in players if p['opta_code'] not in existing_set
         )
         problem += extra_transfers >= transfers_made - user_free_transfers, "Extra_Transfers_Lower_Bound"
-        transfer_penalty = config_constraints["hit_cost"] * extra_transfers
+        transfer_penalty = (config_constraints["hit_cost"] * extra_transfers
+                            + config_constraints["transfer_cost"] * transfers_made)
     problem += points_term - transfer_penalty, "Total_Points"
 
     #CONSTRAINTS
