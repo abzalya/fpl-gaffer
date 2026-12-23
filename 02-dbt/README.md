@@ -22,4 +22,4 @@ Run it from this folder, with a profile named `fpl_gaffer` in `~/.dbt/profiles.y
 ../.venv/bin/python -m dbt.cli.main test
 ```
 
-`scripts/run_gameweek.py` runs both. `analyses/lead-join-gap-fix.sql` is a one-time repair from season 2025/26 that has already been applied. Do not run it again.
+`scripts/run_gameweek.py` runs both.
