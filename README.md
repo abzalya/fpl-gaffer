@@ -1,6 +1,6 @@
 # FPL Gaffer
 
-Predicts Fantasy Premier League points for the next three gameweeks and picks the squad that makes the most of them, within the budget, the club limit and the cost of transfers.
+Predicts Fantasy Premier League points for the next three gameweeks, then picks the squad, captain and transfers that make the most of them, within the budget, the club limit and the cost of transfers.
 
 ```
 FPL API -> 01-db -> Postgres -> 02-dbt -> 03-ml -> 04-optimizer <- 05-api <- 06-nextjs
@@ -11,10 +11,34 @@ FPL API -> 01-db -> Postgres -> 02-dbt -> 03-ml -> 04-optimizer <- 05-api <- 06-
 |---|---|
 | `01-db` | Fetches the FPL API once and loads it in one transaction. Migrations live in `migrations/`. |
 | `02-dbt` | Builds one row per player and gameweek: form, upcoming fixtures, targets. 34 data tests. |
-| `03-ml` | Trains, evaluates, promotes and serves a points model per horizon (one, two and three gameweeks ahead). |
-| `04-optimizer` | Integer program (PuLP, CBC): 15 players, a legal starting eleven, transfer costs, chips. |
+| `03-ml` | One points model per horizon (one, two and three gameweeks ahead): training, evaluation, a promotion gate, a leaderboard and season replays. |
+| `04-optimizer` | Integer program (PuLP, CBC): 15 players, a legal starting eleven, captain, transfer costs, chips. |
 | `05-api` | `GET /gameweek/next`, `GET /players`, `POST /optimize`, `GET /healthz`. |
 | `06-nextjs` | Enter your squad, choose a horizon and a chip, see the transfers. See [`SPEC.md`](06-nextjs/SPEC.md). |
+
+## How good is it?
+
+A simulated manager follows the app through past gameweeks under the FPL rules. Every model is retrained for each gameweek on what was known then. FPL publishes the average score of all managers, so the two can be compared.
+
+| Points per gameweek above the average manager | 2025/26, GW6-37 | 2026/27, GW2-16 | Both (95% interval) |
+|---|---|---|---|
+| In production | +2.3 | -0.3 | +1.5 (-1.4 to +4.5) |
+| Picking on points in the last 3 gameweeks | -7.7 | -11.1 | -8.8 (-12.7 to -4.6) |
+
+- **The app is far better than chasing recent form, and level with or slightly ahead of the average manager.** The lead is not proven: the interval includes 0.
+- The replay has no chips and no injury news, which makes it harder than real life. It starts with a free choice of squad in mid-season, which makes it easier.
+- Seven models are compared, among them a random forest, XGBoost, a linear model and mixes of them. They are close. Over both seasons no model beats production in points by more than chance, and their order changes with small changes to the rules.
+
+Accuracy on 19 gameweeks kept apart while the models were designed (2025/26 GW32-37 and 2026/27 GW4-16), mean of the three horizons:
+
+| | Ranking of active players (Spearman, higher is better) | Error (RMSE, lower is better) | Points per player of its best 11 |
+|---|---|---|---|
+| In production | 0.478 | 2.067 | 4.80 |
+| Points in the last 3 gameweeks | 0.408 | 2.323 | 3.89 |
+
+One gameweek ahead, ranking players by minutes in the last 3 gameweeks is nearly as good as the model (0.496 against 0.519), but its best 11 scores a point less per player.
+
+All models: [`LEADERBOARD.md`](03-ml/evaluation/LEADERBOARD.md). Method, experiments and limits: [`RESULTS.md`](03-ml/evaluation/RESULTS.md).
 
 ## Set up
 
@@ -29,7 +53,7 @@ python3.13 -m venv .venv
 - `~/.dbt/profiles.yml`: a profile named `fpl_gaffer` for the same database.
 - `06-nextjs/.env.local`: `NEXT_PUBLIC_API_URL`, for example `http://localhost:8000`.
 
-For an empty database, create the tables once, load the current season and train a first model:
+For an empty database, create the tables once, then load the current season:
 
 ```bash
 (cd 01-db && ../.venv/bin/python db/init_db.py) && (cd 03-ml && ../.venv/bin/python db/init_schema.py) && (cd 04-optimizer && ../.venv/bin/python db/init_schema.py)
@@ -51,7 +75,7 @@ Run this after the last match of a gameweek is finished and before the next dead
 
 It backs the database up, applies migrations, ingests, builds and tests the features, scores the predictions of the finished gameweek and predicts the next three. It stops at the first step that fails. `--dry-run` shows the steps.
 
-Then start the app:
+Then start the API and the app, each in its own terminal, and open `http://localhost:3000`:
 
 ```bash
 cd 05-api && ../.venv/bin/python -m uvicorn main:app
@@ -61,54 +85,37 @@ cd 05-api && ../.venv/bin/python -m uvicorn main:app
 cd 06-nextjs && bun install && bun dev
 ```
 
+## Transfers
+
+The solver adds up the expected points of the gameweeks you plan for, weighted 1, 0.8 and 0.6. A transfer must bring more than 2 points over that period, and 4 more if it is not free. So "keep your squad" is a normal answer. Both numbers and the weights are in [`04-optimizer/config.yaml`](04-optimizer/config.yaml).
+
 ## Training and promotion
 
-Training is separate from the weekly run and never changes what is served:
+A recipe is one YAML file: algorithm, settings and columns. Training is separate from the weekly run and never changes what is served:
 
 ```bash
-cd 03-ml && ../.venv/bin/python main.py
+cd 03-ml && ../.venv/bin/python main.py --config config_linear_xgboost.yaml
 ```
 
 ```bash
 cd 03-ml && ../.venv/bin/python promote.py --run-id <id>
 ```
 
-`promote.py` compares the new model with the current one on the same gameweeks and promotes it only if fixed rules hold. The decision and its numbers are stored with the model. A recipe is one YAML file: `config.yaml` is in production for the next gameweek and `config_linear_xgboost.yaml` for the two after it; `config_lean_blend.yaml` is a candidate.
+`promote.py` compares the new model with the current one on the same gameweeks and promotes it only if fixed rules hold. The decision and its numbers are stored with the model. `--dry-run` only judges, `--rollback` goes back to an earlier model.
 
-## How good is it?
+| Recipe | Model | Status |
+|---|---|---|
+| `config.yaml` | Random forest, 97 columns | In production for the next gameweek |
+| `config_linear_xgboost.yaml` | Mean of a linear model and XGBoost, 23 columns | In production for two and three gameweeks ahead |
+| `config_lean_blend.yaml` | Mean of boosting, a two-part model and a forest, 23 columns | Candidate, refused by the gate |
 
-Measured on 19 gameweeks kept apart while the candidate was designed (2025/26 GW32-37 and 2026/27 GW4-16). Each model is refitted for every gameweek on what was known at the time, and every method knows about blanks and doubles.
-
-| One gameweek ahead | Ranking of active players (Spearman) | Points per player of its best 11 | Mean error |
-|---|---|---|---|
-| Production model | 0.519 | 4.87 | 1.08 |
-| Candidate `lean_blend` | 0.523 | 5.26 | 1.05 |
-| Minutes in the last 3 gameweeks | 0.496 | 3.92 | |
-| Points in the last 3 gameweeks | 0.446 | 4.19 | 1.14 |
-
-- The model picks a better eleven than recent minutes do, by 0.7 to 1.0 points per player one gameweek ahead.
-- For ranking active players, recent minutes are nearly as good. The model's lead is not proven: on the 20 design gameweeks the two were equal.
-- Over all players, including those who do not play, recent form ranks better than the model.
-- The candidate has a clearly lower error, but its ranking gain is within the noise, so the gate refused it.
-
-### Against the average manager
-
-A simulated manager follows the app through past gameweeks under the FPL rules, without chips or injury news. FPL publishes the average score of all managers for each gameweek.
-
-| Points per gameweek above the average manager | 2025/26, GW6-37 | 2026/27, GW2-16 | Both |
-|---|---|---|---|
-| In production | +3.7 | -1.4 | +2.1 (-1.0 to +5.3) |
-| `config.yaml` at every horizon | +3.9 | -1.0 | +2.3 (-0.6 to +5.2) |
-| `linear_xgboost` at every horizon | +3.9 | +1.7 | +3.2 (+0.8 to +5.6) |
-| Points in the last 3 gameweeks | -9.5 | -13.0 | -10.6 (-14.8 to -6.0) |
-
-The brackets are 95% intervals. The differences between the first three rows are within chance. All models are ranked in [`03-ml/evaluation/LEADERBOARD.md`](03-ml/evaluation/LEADERBOARD.md); `python -m evaluation.leaderboard` reruns the ranking.
-
-Every number, the pinned folds and the rules are in [`03-ml/evaluation/RESULTS.md`](03-ml/evaluation/RESULTS.md). To score a recipe yourself:
+To rank all models, add an entry to `03-ml/evaluation/leaderboard.yaml` and run:
 
 ```bash
-cd 03-ml && ../.venv/bin/python -m evaluation.run --recipe lean_blend=config_lean_blend.yaml
+cd 03-ml && ../.venv/bin/python -m evaluation.leaderboard
 ```
+
+`--final` adds the gameweeks kept apart and the season replays, and rewrites `LEADERBOARD.md`. Use it only for a finished design: a model tuned on those gameweeks can no longer be judged by them.
 
 ## Tests
 
@@ -127,6 +134,7 @@ cd 06-nextjs && bun run lint && bun run build
 ## Known limits
 
 - One user on one machine: the API has no login and no rate limit.
-- No predictions before the first gameweek of a season, and none for a signing who has not appeared in the data yet.
+- No predictions before the first gameweek of a season is finished, and none for a signing who has not appeared in the data yet.
 - Buying and selling prices are treated as equal; FPL keeps half of a player's profit.
+- The bench is filled as cheaply as possible, so substitutes often do not play. In replays about half of the gameweeks had a starter who did not play.
 - The captain is the starter with the highest prediction. Triple Captain changes the total shown, not the squad.
