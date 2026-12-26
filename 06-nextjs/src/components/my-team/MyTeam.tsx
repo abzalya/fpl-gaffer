@@ -10,7 +10,7 @@ import { Header } from '@/components/Header';
 import { Pitch } from '@/components/pitch/Pitch';
 import { SetupSidebar } from '@/components/sidebar/SetupSidebar';
 import { ResultsSidebar } from '@/components/sidebar/ResultsSidebar';
-import { PlayerPicker } from '@/components/PlayerPicker';
+import { PlayerPicker } from '@/components/my-team/PlayerPicker';
 
 export type PlayerWithLocked = PlayerResponse & { locked: boolean };
 
@@ -44,8 +44,7 @@ function AppShell({ data, allPlayers }: { data: GameData; allPlayers: PlayerResp
   const [bank, setBank] = useState(0.5);
   const [freeTransfers, setFreeTransfers] = useState(1);
   const [chip, setChip] = useState<string | null>(null);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [pickerPosition, setPickerPosition] = useState<string | null>(null);
+  const [adding, setAdding] = useState<string | null>(null); // the position that the picker fills
 
   const playersReady = allPlayers.length > 0;
   const gameweek = data.gameweek.status === 'ready' ? data.gameweek.data : null;
@@ -71,11 +70,6 @@ function AppShell({ data, allPlayers }: { data: GameData; allPlayers: PlayerResp
     () => squad.reduce((sum, p) => sum + p.price, 0),
     [squad]
   );
-
-  function handleSlotClick(pos: string) {
-    setPickerPosition(pos);
-    setPickerOpen(true);
-  }
 
   function handleSelectPlayer(player: PlayerResponse) {
     setSquad(prev => {
@@ -156,7 +150,7 @@ function AppShell({ data, allPlayers }: { data: GameData; allPlayers: PlayerResp
             <div className="fade-in">
               <Pitch
                 squad={displaySquad as Parameters<typeof Pitch>[0]['squad']}
-                onSlotClick={phase === 'setup' ? handleSlotClick : undefined}
+                onSlotClick={phase === 'setup' ? setAdding : undefined}
                 onRemovePlayer={phase === 'setup' ? (p) => handleRemovePlayer(p as PlayerWithLocked) : undefined}
                 onLockPlayer={phase === 'setup' ? (p) => handleLockPlayer(p as PlayerWithLocked) : undefined}
                 resultsMode={phase === 'results'}
@@ -219,15 +213,9 @@ function AppShell({ data, allPlayers }: { data: GameData; allPlayers: PlayerResp
         </div>
       </div>
 
-      {pickerOpen && (
-        <PlayerPicker
-          filterPosition={pickerPosition}
-          currentSquad={squad}
-          allPlayers={allPlayers}
-          clubCounts={clubCounts}
-          onSelect={handleSelectPlayer}
-          onClose={() => setPickerOpen(false)}
-        />
+      {adding && (
+        <PlayerPicker position={adding} squad={squad} allPlayers={allPlayers} onSelect={handleSelectPlayer}
+          onClose={() => setAdding(null)}/>
       )}
     </div>
   );

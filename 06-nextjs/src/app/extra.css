@@ -25,6 +25,14 @@ button.link:hover { text-decoration: underline; }
 .infobox-action { padding: 8px 6px 4px; }
 .left-out { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 
+/* A dialog: the player picker of My team */
+.dialog-ground { position: fixed; inset: 0; z-index: 10; display: flex; justify-content: center; align-items: flex-start; padding: 5vh 10px; background: color-mix(in srgb, var(--ink) 45%, transparent); }
+.dialog { display: flex; flex-direction: column; width: 100%; max-width: 860px; max-height: 90vh; padding: 16px 14px; border: 1px solid var(--line-strong); background: var(--panel); }
+.wiki .dialog > h2 { flex: none; margin-top: 0; }
+.dialog-list { overflow-y: auto; min-height: 0; }
+.wikitable th small { display: block; font-size: 13px; font-weight: 400; color: var(--ink-soft); }
+button.link:disabled { color: var(--ink-soft); cursor: not-allowed; text-decoration: none; }
+
 /* The old look of My team, until it is restyled */
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pulse {

@@ -11,6 +11,11 @@ export const AVAILABILITY: Record<string, string> = {
   d: "Doubtful", i: "Injured", s: "Suspended", u: "Unavailable", n: "Unavailable",
 };
 
+// A doubtful player and an unknown status count as available
+export function cannotPlay(p: PlayerResponse): boolean {
+  return p.status !== null && p.status !== "d" && p.status in AVAILABILITY;
+}
+
 // The rules of the game. The solver has its own copy in 04-optimizer/config.yaml.
 export const MAX_BUDGET = 100;
 export const PER_CLUB = 3;
