@@ -1,0 +1,25 @@
+/* What globals.css, the shared identity, does not have. */
+
+/* The old look of My team, until it is restyled */
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.85); }
+}
+.slot-actions { opacity: 0; }
+.pitch-slot:hover .slot-actions,
+.pitch-slot:focus-within .slot-actions { opacity: 1; }
+@media (hover: none) {
+  .slot-actions { opacity: 1; }
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; }
+}

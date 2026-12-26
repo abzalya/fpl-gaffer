@@ -1,30 +1,16 @@
 import type { Metadata } from "next";
-import { DM_Sans, DM_Mono } from "next/font/google";
 import "./globals.css";
-
-const dmSans = DM_Sans({
-  variable: "--font-dm-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
-
-const dmMono = DM_Mono({
-  variable: "--font-dm-mono",
-  subsets: ["latin"],
-  weight: ["400", "500"],
-});
+import "./extra.css";
 
 export const metadata: Metadata = {
-  title: "FPL Gaffer",
-  description: "FPL squad optimiser",
+  title: "FPL Gaffer, Abzal Amirbay",
+  description: "Forecasts Fantasy Premier League points and picks a 15 player squad under budget.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${dmSans.variable} ${dmMono.variable}`} style={{ height: '100%', overflow: 'hidden' }}>
-      <body style={{ height: '100%', overflow: 'hidden', fontFamily: 'var(--font-dm-sans), system-ui, sans-serif' }}>
-        {children}
-      </body>
+    <html lang="en-GB">
+      <body className="wiki">{children}</body>
     </html>
   );
 }
