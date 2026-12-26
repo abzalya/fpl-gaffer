@@ -51,6 +51,19 @@ def test_return_shape(logged):
     assert len(logged) == 1
 
 
+def test_excluded_players_reach_the_solver(logged, monkeypatch):
+    df = predictions()
+    spare = df[df.opta_code == 100].assign(opta_code=150, predicted_points=1.0, web_name="P150", team="Spare")
+    monkeypatch.setattr(main_runner, "load_predictions", lambda: pd.concat([df, spare], ignore_index=True))
+
+    result = main_runner.run_optimizer({**user_input(), "excluded_players": [100]})
+
+    codes = {p["opta_code"] for p in result["squad"]["squad"]}
+    assert 150 in codes
+    assert 100 not in codes
+    assert logged[0]["input_params"]["excluded_players"] == [100]
+
+
 def test_unknown_existing_player_is_rejected(logged):
     with pytest.raises(OptimizerInputError, match="^No predictions for players: 7, 999$"):
         main_runner.run_optimizer(user_input([999, 100, 7]))

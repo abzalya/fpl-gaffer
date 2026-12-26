@@ -91,6 +91,17 @@ def test_empty_squad_reaches_the_optimiser_as_none(client, calls, squad):
     assert calls[0]["existing_squad"] is None
 
 
+@pytest.mark.parametrize("sent, received", [({}, []), ({"excluded_players": [7, 8]}, [7, 8])])
+def test_excluded_players_reach_the_optimiser(client, calls, sent, received):
+    assert client.post("/optimize", json=body_with(**sent)).status_code == 200
+    assert calls[0]["excluded_players"] == received
+
+
+def test_excluded_players_must_be_numbers(client, calls):
+    assert client.post("/optimize", json=body_with(excluded_players=["Selwyn"])).status_code == 422
+    assert calls == []
+
+
 def test_input_error_is_422_with_its_message(client, monkeypatch):
     raising(monkeypatch, OptimizerInputError("No predictions for players: 7"))
     response = client.post("/optimize", json=BODY)

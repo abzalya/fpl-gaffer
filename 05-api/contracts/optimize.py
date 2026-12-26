@@ -25,6 +25,7 @@ class OptimizeRequest(BaseModel):
     bank: float = Field(ge=0, le=100, allow_inf_nan=False)
     free_transfers: int = Field(ge=0, le=5)  # 5 is the most FPL lets you store
     horizon: int = Field(ge=1, le=3)
+    excluded_players: list[int] = []  # opta codes the solver must not pick
 
     @field_validator("existing_squad")
     @classmethod

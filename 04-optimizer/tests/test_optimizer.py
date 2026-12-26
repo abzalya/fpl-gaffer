@@ -41,9 +41,9 @@ def first_squad_codes(pool):
     return {p["opta_code"] for p in pool if p["opta_code"] % 100 < SQUAD_SIZE[p["position"]]}
 
 
-def solve(pool, budget=100, chip=None, locked=(), existing=(), free_transfers=1, transfer_cost=2):
+def solve(pool, budget=100, chip=None, locked=(), existing=(), free_transfers=1, transfer_cost=2, **options):
     constraints = {**CONSTRAINTS, "transfer_cost": transfer_cost}
-    return select_squad(pool, WEIGHTS, budget, chip, list(locked), set(existing), free_transfers, constraints)
+    return select_squad(pool, WEIGHTS, budget, chip, list(locked), set(existing), free_transfers, constraints, **options)
 
 
 def codes_of(package, key="squad"):
@@ -171,6 +171,42 @@ def test_locked_players_stay():
     assert status == "optimal"
     assert_legal(squad_json["squad"])
     assert set(locked) <= codes_of(squad_json)
+
+
+def test_excluded_players_are_not_picked():
+    pool = make_pool(points=2.0)
+    best = {100, 300, 400}
+    set_points(pool, best, 20.0)
+
+    everyone, *_ = solve(pool)
+    squad_json, *_, status, _ = solve(pool, excluded_opta_codes=[100, 300, 999])
+
+    assert best <= codes_of(everyone)
+    assert status == "optimal"
+    assert_legal(squad_json["squad"])
+    assert codes_of(squad_json) & {100, 300, 400} == {400}
+
+
+def test_excluding_an_owned_player_sells_him():
+    pool = make_pool(points=5.0)
+    existing = first_squad_codes(pool)
+
+    _, transfers_in, transfers_out, hits, status, _ = solve(pool, existing=existing, excluded_opta_codes=[200])
+
+    assert status == "optimal"
+    assert codes_of(transfers_out, "transfers") == {200}
+    assert len(transfers_in["transfers"]) == 1
+    assert hits == 0
+
+
+def test_excluding_too_many_is_infeasible_with_a_message():
+    pool = make_pool()  # three goalkeepers, two needed
+
+    squad_json, _, _, _, status, message = solve(pool, excluded_opta_codes=[100, 101])
+
+    assert squad_json is None
+    assert status == "infeasible"
+    assert message == "No legal squad fits a budget of 100.0 with 0 locked players. Players left out: 2."
 
 
 def test_infeasible_budget_has_a_message():

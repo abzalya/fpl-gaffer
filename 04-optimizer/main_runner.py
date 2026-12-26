@@ -24,7 +24,7 @@ def run_optimizer(user_input: dict, triggered_by: str = "api"):
     horizon_weights = list(config["constraints"]["horizon_weights"].items())
 
     #USER INPUT LOADING
-    user_existing_opta_codes, user_locked_players, user_chip, user_bank, user_free_transfers, user_horizon = load_user_input(user_input)
+    user_existing_opta_codes, user_locked_players, user_chip, user_bank, user_free_transfers, user_horizon, user_excluded_players = load_user_input(user_input)
 
     #PREDICTIONS LOADING AS INPUT FOR OPTIMIZER
     predictions = load_predictions()
@@ -54,6 +54,7 @@ def run_optimizer(user_input: dict, triggered_by: str = "api"):
         user_existing_opta_codes,
         user_free_transfers,
         config["constraints"],
+        excluded_opta_codes=user_excluded_players,
     )
     solve_time_ms = int((time.monotonic() - t0) * 1000)
 

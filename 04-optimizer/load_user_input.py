@@ -20,4 +20,5 @@ def load_user_input(user_input):
     bank = user_input["bank"]
     free_transfers = user_input["free_transfers"]
     horizon = user_input["horizon"]
-    return existing_opta_codes, locked_players, chip, bank, free_transfers, horizon
+    excluded_players = user_input.get("excluded_players") or []
+    return existing_opta_codes, locked_players, chip, bank, free_transfers, horizon, excluded_players

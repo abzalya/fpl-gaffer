@@ -3,7 +3,7 @@
 import pulp
 
 #Objective: Maximize game week points.
-def select_squad(players, gw_weights, budget, user_chip, user_locked_players, user_existing_opta_codes, user_free_transfers, config_constraints):
+def select_squad(players, gw_weights, budget, user_chip, user_locked_players, user_existing_opta_codes, user_free_transfers, config_constraints, excluded_opta_codes=()):
     total_players = config_constraints["max_players"]
     starter_players = config_constraints["starting_players"]
     max_players_per_team = config_constraints["max_players_per_team"]
@@ -92,6 +92,10 @@ def select_squad(players, gw_weights, budget, user_chip, user_locked_players, us
     for opta_code in user_locked_players:
         if opta_code in selected:
             problem += selected[opta_code] == 1, f"Locked_{opta_code}"
+    #Players the user left out must not be selected
+    for opta_code in set(excluded_opta_codes):
+        if opta_code in selected:
+            problem += selected[opta_code] == 0, f"Excluded_{opta_code}"
     # When the user has an existing team and is not on wildcard or free_hit,
     # the transfer penalty discourages unnecessary changes.
     # No hard constraint, penalty should work
@@ -113,6 +117,8 @@ def select_squad(players, gw_weights, budget, user_chip, user_locked_players, us
             locked_count = len(user_locked_players)
             noun = "player" if locked_count == 1 else "players"
             error_message = f"No legal squad fits a budget of {budget:.1f} with {locked_count} locked {noun}."
+            if excluded_opta_codes:
+                error_message += f" Players left out: {len(set(excluded_opta_codes))}."
         elif status == "unbounded":
             error_message = "Solver reported an unbounded problem."
         else:
