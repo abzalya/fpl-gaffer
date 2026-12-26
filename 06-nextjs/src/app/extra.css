@@ -15,7 +15,13 @@ button.link:hover { text-decoration: underline; }
 
 /* The complete name in a label, also on a phone. More lines in small text */
 .player .label > span { white-space: normal; overflow-wrap: anywhere; }
-.player .label > small { display: block; font-size: 13px; color: var(--ink-soft); }
+.player .label small { display: block; font-size: 13px; color: var(--ink-soft); }
+
+@media (max-width: 620px) {
+  .pitch-row > .player { width: 23%; }
+  .pitch-row > .player:first-child:nth-last-child(-n+3),
+  .pitch-row > .player:first-child:nth-last-child(-n+3) ~ .player { width: 30%; }
+}
 
 /* A substitute is a button, marked like a player on the pitch */
 .bench > button { all: unset; cursor: pointer; display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 8px; border: 1px solid var(--line-soft); background: var(--panel); }
@@ -24,6 +30,17 @@ button.link:hover { text-decoration: underline; }
 
 .infobox-action { padding: 8px 6px 4px; }
 .left-out { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+
+/* My team: a place on the pitch is not one button but holds two, and the controls stand in one column */
+.player.place { cursor: auto; }
+.place > .label > b { display: block; overflow-wrap: anywhere; }
+.place-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 8px; }
+.place-actions > button { min-height: 28px; display: flex; align-items: center; }
+.settings { display: flex; flex-direction: column; gap: 14px; }
+.settings b { display: block; margin-bottom: 4px; }
+.settings .note { display: block; margin-top: 4px; }
+.settings .field { width: 90px; }
+.button[aria-disabled=true] { color: var(--ink-soft); cursor: not-allowed; }
 
 /* A dialog: the player picker of My team */
 .dialog-ground { position: fixed; inset: 0; z-index: 10; display: flex; justify-content: center; align-items: flex-start; padding: 5vh 10px; background: color-mix(in srgb, var(--ink) 45%, transparent); }
