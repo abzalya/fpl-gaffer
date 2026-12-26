@@ -6,8 +6,12 @@ import { Pitch, PitchRow } from '@/components/identity/Pitch';
 import { Column, SortableTable } from '@/components/identity/SortableTable';
 import { BenchPlayer, PitchPlayer } from '@/components/PlayerButton';
 import { PlayerInfobox } from '@/components/PlayerInfobox';
-import type { OptimizeResponse, PlayerResponse } from '@/lib/api';
+import type { OptimizeResponse, PlayerResponse, TransferResponse } from '@/lib/api';
 import { AVAILABILITY, cost, inWords, one, plays, points, POSITION_NAMES, POSITIONS, show, WEEKS, withSquad } from '@/lib/squad';
+
+function byPosition(transfers: TransferResponse[]): TransferResponse[] {
+  return [...transfers].sort((a, b) => POSITIONS.indexOf(a.position) - POSITIONS.indexOf(b.position));
+}
 
 export function TeamResult({ result, chip, allPlayers, onBack }: {
   result: OptimizeResponse;
@@ -40,9 +44,9 @@ export function TeamResult({ result, chip, allPlayers, onBack }: {
   }));
   const total = weeks.reduce((sum, w) => sum + w.total, 0);
 
-  // null for a squad picked from nothing
-  const cameIn = result.transfers_in?.transfers ?? [];
-  const wentOut = result.transfers_out?.transfers ?? [];
+  // null for a squad picked from nothing. By position, so that each row of the table is a real swap
+  const cameIn = byPosition(result.transfers_in?.transfers ?? []);
+  const wentOut = byPosition(result.transfers_out?.transfers ?? []);
   const isNew = new Set(cameIn.map(t => t.opta_code));
   const net = cost(cameIn) - cost(wentOut);
   const transfers = result.transfers_in === null ? 'A new squad of 15.'

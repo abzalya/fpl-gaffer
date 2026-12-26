@@ -54,12 +54,13 @@ function Place({ player, fromClub, onLock, onRemove }: {
 }
 
 export function TeamSetup({
-  squad, removedCount, gameweek, onRetryGameweek, settings, onSettings, loading, error, onAdd, onLock, onRemove, onClear,
+  squad, removedCount, gameweek, firstForecast, onRetryGameweek, settings, onSettings, loading, error, onAdd, onLock, onRemove, onClear,
   onOptimise,
 }: {
   squad: PlayerWithLocked[];
   removedCount: number;           // saved players who are not in the game any more
   gameweek: Load<GameweekResponse>;
+  firstForecast: number | null;   // number of the first gameweek in the forecast
   onRetryGameweek: () => void;
   settings: Settings;
   onSettings: (change: Partial<Settings>) => void;
@@ -129,7 +130,7 @@ export function TeamSetup({
           <div>
             <b>Plan for</b>
             <Toggle label="Plan for" options={HORIZONS} value={horizon} onChange={value => onSettings({ horizon: value })}/>
-            {next && <span className="note">{gameweeks(next.gameweek_id, horizon)}</span>}
+            {firstForecast !== null && <span className="note">{gameweeks(firstForecast, horizon)}</span>}
           </div>
           <div>
             <b>Chip</b>

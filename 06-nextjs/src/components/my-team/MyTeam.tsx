@@ -115,6 +115,7 @@ function Team({ data, allPlayers }: { data: GameData; allPlayers: PlayerResponse
         players, or leave the pitch empty to pick a new squad.
       </p>
       <TeamSetup squad={squad} removedCount={stored.removed} gameweek={data.gameweek} onRetryGameweek={data.reloadGameweek}
+        firstForecast={data.forecast.status === 'ready' ? data.forecast.data.gameweek_id : null}
         settings={settings} onSettings={change => setSettings(now => ({ ...now, ...change }))}
         loading={loading} error={error} onAdd={setAdding} onLock={handleLockPlayer} onRemove={handleRemovePlayer}
         onClear={() => setSquad([])} onOptimise={handleOptimize}/>
