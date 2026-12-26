@@ -75,7 +75,7 @@ Run this after the last match of a gameweek is finished and before the next dead
 
 It backs the database up, applies migrations, ingests, builds and tests the features, scores the predictions of the finished gameweek and predicts the next three. It stops at the first step that fails. `--dry-run` shows the steps.
 
-Then start the API and the app, each in its own terminal, and open `http://localhost:3000`:
+Then start the API and the app, each in its own terminal, and open `http://localhost:3002`:
 
 ```bash
 cd 05-api && ../.venv/bin/python -m uvicorn main:app
