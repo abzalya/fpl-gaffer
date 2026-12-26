@@ -11,7 +11,6 @@ import { Pitch } from '@/components/pitch/Pitch';
 import { SetupSidebar } from '@/components/sidebar/SetupSidebar';
 import { ResultsSidebar } from '@/components/sidebar/ResultsSidebar';
 import { PlayerPicker } from '@/components/PlayerPicker';
-import { AboutModal } from '@/components/AboutModal';
 
 export type PlayerWithLocked = PlayerResponse & { locked: boolean };
 
@@ -47,7 +46,6 @@ function AppShell({ data, allPlayers }: { data: GameData; allPlayers: PlayerResp
   const [chip, setChip] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerPosition, setPickerPosition] = useState<string | null>(null);
-  const [aboutOpen, setAboutOpen] = useState(false);
 
   const playersReady = allPlayers.length > 0;
   const gameweek = data.gameweek.status === 'ready' ? data.gameweek.data : null;
@@ -141,7 +139,6 @@ function AppShell({ data, allPlayers }: { data: GameData; allPlayers: PlayerResp
         gameweek={gameweek}
         gameweekError={data.gameweek.status === 'error' ? data.gameweek.message : undefined}
         onRetryGameweek={data.reloadGameweek}
-        onAbout={() => setAboutOpen(true)}
       />
 
       <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
@@ -221,8 +218,6 @@ function AppShell({ data, allPlayers }: { data: GameData; allPlayers: PlayerResp
           ) : null}
         </div>
       </div>
-
-      {aboutOpen && <AboutModal onClose={() => setAboutOpen(false)}/>}
 
       {pickerOpen && (
         <PlayerPicker

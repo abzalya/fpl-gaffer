@@ -3,17 +3,20 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Tabs } from "@/components/identity/Tabs";
 import { MyTeam } from "@/components/my-team/MyTeam";
+import { HowTab } from "@/components/HowTab";
 import { PlayersTab } from "@/components/PlayersTab";
 import { SquadTab } from "@/components/SquadTab";
 import { useGameData } from "@/hooks/useGameData";
 import { usePick } from "@/hooks/usePick";
+import type { SiteAddresses } from "@/lib/sites";
 import { bestEleven, withSquad } from "@/lib/squad";
 
-type Tab = "squad" | "players" | "team";
+type Tab = "squad" | "players" | "how" | "team";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "squad", label: "Squad" },
   { id: "players", label: "All players" },
+  { id: "how", label: "How it works" },
   { id: "team", label: "My team" },
 ];
 
@@ -23,7 +26,7 @@ function longDate(date: string): string {
   return new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
 
-export function Gaffer() {
+export function Gaffer({ sites }: { sites: SiteAddresses }) {
   const [tab, setTab] = useState<Tab>("squad");
   const [week, setWeek] = useState(0);
   const [chosen, setChosen] = useState<number | null>(null); // the player in the infobox. null: the captain
@@ -74,6 +77,9 @@ export function Gaffer() {
         <section hidden={tab !== "players"}>
           <PlayersTab players={players} squad={squad} out={picked?.out ?? NOBODY} selected={selected} onSelect={select}
             forecastDate={forecastDate} error={loadError} onRetry={retry}/>
+        </section>
+        <section className="article" hidden={tab !== "how"}>
+          <HowTab sites={sites} playerCount={players.length}/>
         </section>
         <section hidden={tab !== "team"}><MyTeam data={data}/></section>
       </main>

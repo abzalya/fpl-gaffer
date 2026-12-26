@@ -9,10 +9,9 @@ interface HeaderProps {
   gameweekError?: string;
   onRetryGameweek?: () => void;
   isMock?: boolean;
-  onAbout?: () => void;
 }
 
-export function Header({ gameweek, gameweekError, onRetryGameweek, isMock, onAbout }: HeaderProps) {
+export function Header({ gameweek, gameweekError, onRetryGameweek, isMock }: HeaderProps) {
   const theme = useTheme();
   const countdown = useCountdown(gameweek?.deadline ?? '');
 
@@ -111,24 +110,6 @@ export function Header({ gameweek, gameweekError, onRetryGameweek, isMock, onAbo
         </div>
       )}
 
-      <div style={{ flex: 1 }}/>
-
-      {/* About */}
-      <button
-        onClick={onAbout}
-        style={{
-          background: 'none', border: 'none', cursor: 'pointer',
-          fontSize: 11, fontWeight: 600, color: theme.text3,
-          letterSpacing: '0.05em', padding: '4px 8px', borderRadius: 5,
-          fontFamily: 'var(--font-dm-sans), system-ui, sans-serif',
-          transition: 'color 0.15s',
-          marginRight: isMock ? 10 : 0,
-        }}
-        onMouseEnter={e => (e.currentTarget.style.color = theme.text1)}
-        onMouseLeave={e => (e.currentTarget.style.color = theme.text3)}
-      >
-        about
-      </button>
 
       {/* Mock indicator */}
       {isMock && (

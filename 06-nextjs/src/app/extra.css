@@ -1,5 +1,11 @@
 /* What globals.css, the shared identity, does not have. */
 
+/* Four tabs in one row on a phone, so that each one touches the panel */
+@media (max-width: 420px) {
+  .tabs { gap: 2px; }
+  .tabs > button { padding: 0 4px; }
+}
+
 /* A button that looks like a link: names in tables, bring back */
 button.link { all: unset; cursor: pointer; color: var(--link); }
 button.link:hover { text-decoration: underline; }
