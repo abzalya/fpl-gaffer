@@ -14,7 +14,7 @@ FPL API -> 01-db -> Postgres -> 02-dbt -> 03-ml -> 04-optimizer <- 05-api <- 06-
 | `03-ml` | One points model per horizon (one, two and three gameweeks ahead): training, evaluation, a promotion gate, a leaderboard and season replays. |
 | `04-optimizer` | Integer program (PuLP, CBC): 15 players, a legal starting eleven, captain, transfer costs, chips. |
 | `05-api` | `GET /gameweek/next`, `GET /players`, `GET /forecast`, `POST /optimize`, `GET /healthz`. |
-| `06-nextjs` | Enter your squad, choose a horizon and a chip, see the transfers. See [`SPEC.md`](06-nextjs/SPEC.md). |
+| `06-nextjs` | The best squad for a budget, a table of all players, how it works, and transfers for your own team. See [`SPEC.md`](06-nextjs/SPEC.md). |
 
 ## How good is it?
 
@@ -85,6 +85,8 @@ cd 05-api && ../.venv/bin/python -m uvicorn main:app
 ```bash
 cd 06-nextjs && bun install && bun dev
 ```
+
+The chess site also uses port 8000. To run both, start the API with `--port 8010` and change `NEXT_PUBLIC_API_URL` to match.
 
 ## Transfers
 
