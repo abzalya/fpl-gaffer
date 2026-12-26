@@ -1,7 +1,7 @@
 'use client';
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { PlayerResponse, OptimizeRequest } from '@/lib/api';
-import { useGameData } from '@/hooks/useGameData';
+import type { useGameData } from '@/hooks/useGameData';
 import { LoadState } from '@/components/LoadState';
 import { useOptimise } from '@/hooks/useOptimise';
 import { ThemeProvider } from '@/contexts/ThemeContext';
@@ -16,7 +16,6 @@ import { AboutModal } from '@/components/AboutModal';
 export type PlayerWithLocked = PlayerResponse & { locked: boolean };
 
 const LS_SQUAD_KEY = 'fplg_squad';
-const NO_PLAYERS: PlayerResponse[] = [];
 
 // Rebuilds the stored squad from the current player list, counting players who have left the game
 function readStoredSquad(players: PlayerResponse[]): { squad: PlayerWithLocked[]; removed: number } {
@@ -33,11 +32,15 @@ function readStoredSquad(players: PlayerResponse[]): { squad: PlayerWithLocked[]
   }
 }
 
-function AppShell() {
+type GameData = ReturnType<typeof useGameData>;
+
+// allPlayers is complete when this mounts, so the stored squad can be read at once
+function AppShell({ data, allPlayers }: { data: GameData; allPlayers: PlayerResponse[] }) {
   const theme = useTheme();
 
   const [phase, setPhase] = useState<'setup' | 'results'>('setup');
-  const [squad, setSquad] = useState<PlayerWithLocked[]>([]);
+  const [stored] = useState(() => readStoredSquad(allPlayers));
+  const [squad, setSquad] = useState<PlayerWithLocked[]>(stored.squad);
   const [horizon, setHorizon] = useState<1 | 2 | 3>(2);
   const [bank, setBank] = useState(0.5);
   const [freeTransfers, setFreeTransfers] = useState(1);
@@ -46,33 +49,19 @@ function AppShell() {
   const [pickerPosition, setPickerPosition] = useState<string | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
 
-  const [restored, setRestored] = useState(false);
-  const [removedCount, setRemovedCount] = useState(0);
-
-  // Restore the stored squad at the moment the player list arrives
-  const restoreSquad = useCallback((players: PlayerResponse[]) => {
-    if (players.length === 0) return;
-    const stored = readStoredSquad(players);
-    setSquad(stored.squad);
-    setRemovedCount(stored.removed);
-    setRestored(true);
-  }, []);
-
-  const data = useGameData(restoreSquad);
-  const playersReady = data.players.status === 'ready';
-  const allPlayers = data.players.status === 'ready' ? data.players.data : NO_PLAYERS;
+  const playersReady = allPlayers.length > 0;
   const gameweek = data.gameweek.status === 'ready' ? data.gameweek.data : null;
 
   const { loading, error, result, run, reset } = useOptimise(allPlayers);
   const canSubmit = playersReady && (squad.length === 0 || squad.length === 15);
 
-  // Persist squad to localStorage (only after restoring, so the stored squad is not overwritten)
+  // Persist squad to localStorage
   useEffect(() => {
-    if (!restored) return;
+    if (!playersReady) return;
     localStorage.setItem(LS_SQUAD_KEY, JSON.stringify(
       squad.map(p => ({ opta_code: p.opta_code, locked: p.locked }))
     ));
-  }, [squad, restored]);
+  }, [squad, playersReady]);
 
   const clubCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -167,7 +156,6 @@ function AppShell() {
           padding: '16px 12px 24px',
           position: 'relative',
         }}>
-          {playersReady ? (
             <div className="fade-in">
               <Pitch
                 squad={displaySquad as Parameters<typeof Pitch>[0]['squad']}
@@ -181,12 +169,6 @@ function AppShell() {
                 clubCounts={phase === 'setup' ? clubCounts : undefined}
               />
             </div>
-          ) : (
-            <LoadState
-              error={data.players.status === 'error' ? data.players.message : undefined}
-              onRetry={data.reload}
-            />
-          )}
           {/* Loading overlay — blocks interaction while optimiser runs */}
           {loading && (
             <div style={{
@@ -218,7 +200,7 @@ function AppShell() {
               squadValue={squadValue}
               playersReady={playersReady}
               canSubmit={canSubmit}
-              removedCount={removedCount}
+              removedCount={stored.removed}
               onClearSquad={() => setSquad([])}
               loading={loading}
               error={error}
@@ -256,10 +238,12 @@ function AppShell() {
   );
 }
 
-export function MyTeam() {
+export function MyTeam({ data }: { data: GameData }) {
   return (
     <ThemeProvider bgBase="#f5f0e8" accentGreen="#c2410c" accentPurple="#92400e">
-      <AppShell/>
+      {data.players.status === 'ready'
+        ? <AppShell data={data} allPlayers={data.players.data}/>
+        : <LoadState error={data.players.status === 'error' ? data.players.message : undefined} onRetry={data.reload}/>}
     </ThemeProvider>
   );
 }

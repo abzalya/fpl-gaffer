@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { getPlayers, getNextGameweek, PlayerResponse, GameweekResponse } from "@/lib/api";
+import { getForecast, getNextGameweek, getPlayers, ForecastResponse, GameweekResponse, PlayerResponse } from "@/lib/api";
 
-type Load<T> =
+export type Load<T> =
     | { status: "loading" }
     | { status: "ready"; data: T }
     | { status: "error"; message: string };
@@ -14,45 +14,38 @@ function failed(e: unknown): { status: "error"; message: string } {
     return { status: "error", message: e instanceof Error ? e.message : "Loading failed." };
 }
 
-// onPlayers must be stable; it runs once per successful load of the player list
-export function useGameData(onPlayers: (players: PlayerResponse[]) => void) {
-    const [players, setPlayers] = useState<Load<PlayerResponse[]>>(LOADING);
-    const [gameweek, setGameweek] = useState<Load<GameweekResponse>>(LOADING);
-    const [playersAttempt, setPlayersAttempt] = useState(0);
-    const [gameweekAttempt, setGameweekAttempt] = useState(0);
+// Loads once, and again after each reload()
+function useLoad<T>(get: () => Promise<T>): [Load<T>, () => void] {
+    const [state, setState] = useState<Load<T>>(LOADING);
+    const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
         let cancelled = false;
-        getPlayers().then(
-            data => {
-                if (cancelled) return;
-                setPlayers({ status: "ready", data });
-                onPlayers(data);
-            },
-            e => { if (!cancelled) setPlayers(failed(e)); },
+        get().then(
+            data => { if (!cancelled) setState({ status: "ready", data }); },
+            e => { if (!cancelled) setState(failed(e)); },
         );
         return () => { cancelled = true; };
-    }, [playersAttempt, onPlayers]);
-
-    useEffect(() => {
-        let cancelled = false;
-        getNextGameweek().then(
-            data => { if (!cancelled) setGameweek({ status: "ready", data }); },
-            e => { if (!cancelled) setGameweek(failed(e)); },
-        );
-        return () => { cancelled = true; };
-    }, [gameweekAttempt]);
-
-    function reloadGameweek() {
-        setGameweek(LOADING);
-        setGameweekAttempt(n => n + 1);
-    }
+    }, [get, attempt]);
 
     function reload() {
-        setPlayers(LOADING);
-        setPlayersAttempt(n => n + 1);
-        reloadGameweek();
+        setState(LOADING);
+        setAttempt(n => n + 1);
     }
 
-    return { players, gameweek, reload, reloadGameweek };
+    return [state, reload];
+}
+
+export function useGameData() {
+    const [players, reloadPlayers] = useLoad<PlayerResponse[]>(getPlayers);
+    const [gameweek, reloadGameweek] = useLoad<GameweekResponse>(getNextGameweek);
+    const [forecast, reloadForecast] = useLoad<ForecastResponse>(getForecast);
+
+    function reload() {
+        reloadPlayers();
+        reloadGameweek();
+        reloadForecast();
+    }
+
+    return { players, gameweek, forecast, reload, reloadGameweek };
 }

@@ -11,6 +11,11 @@ export type GameweekResponse = {
     is_next: boolean;
 };
 
+export type ForecastResponse = {
+    made_at: string;
+    gameweek_id: number;
+};
+
 export type FixtureResponse = {
     horizon: number;
     is_home: boolean | null;
@@ -84,22 +89,31 @@ export type OptimizeRequest = {
     bank: number;
     free_transfers: number;
     horizon: number;
+    excluded_players?: number[];
+    budget?: number; // for a new squad only
 };
 
+// Carries the HTTP status, so that a caller can tell "no legal squad" (422) from a failure
+export class ApiError extends Error {
+    constructor(message: string, readonly status: number) {
+        super(message);
+    }
+}
+
 // Turns a failed response into an Error carrying the API's own explanation
-async function toError(response: Response): Promise<Error> {
+async function toError(response: Response): Promise<ApiError> {
     const body: unknown = await response.json().catch(() => null);
     const detail = body && typeof body === "object" && "detail" in body ? body.detail : null;
-    if (typeof detail === "string" && detail) return new Error(detail);
+    if (typeof detail === "string" && detail) return new ApiError(detail, response.status);
     if (Array.isArray(detail)) {
         const messages = detail.flatMap((d: unknown) =>
             d && typeof d === "object" && "msg" in d && typeof d.msg === "string"
                 ? [d.msg.replace(/^Value error, /, "")]
                 : []
         );
-        if (messages.length > 0) return new Error(messages.join("; "));
+        if (messages.length > 0) return new ApiError(messages.join("; "), response.status);
     }
-    return new Error(`The server answered ${response.status}.`);
+    return new ApiError(`The server answered ${response.status}.`, response.status);
 }
 
 async function request(path: string, init?: RequestInit): Promise<Response> {
@@ -122,11 +136,16 @@ export async function getNextGameweek(): Promise<GameweekResponse> {
     const response = await request("/gameweek/next");
     return response.json();
 }
-export async function postOptimize(req: OptimizeRequest): Promise<OptimizeResponse> {
+export async function getForecast(): Promise<ForecastResponse> {
+    const response = await request("/forecast");
+    return response.json();
+}
+export async function postOptimize(req: OptimizeRequest, signal?: AbortSignal): Promise<OptimizeResponse> {
     const response = await request("/optimize", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(req),
+        signal,
     });
     const data: OptimizeResponse = await response.json();
     // coerce string numbers from API to numbers
