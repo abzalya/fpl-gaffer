@@ -97,37 +97,39 @@ export function SquadTab({
         gameweeks, then chooses the best 15 that the rules allow. Change the budget or leave a player out, and it picks
         again.
       </p>
-      <div className="columns">
+      <div className="columns status-first">
         <div className="main">
           <div className="button-row above-pitch">
             <Toggle label="Gameweek" options={WEEK_OPTIONS} value={week} onChange={onWeek}/>
             <Stepper label="Budget" value={`${one(pick.budget)}m`} less="One million less" more="One million more"
               onLess={() => pick.changeBudget(-1)} onMore={() => pick.changeBudget(1)} disabled={!eleven}/>
           </div>
-          <Pitch>
-            {eleven?.rows.map((row, i) => (
-              <PitchRow key={POSITIONS[i]} count={row.length}>
-                {row.map(p => (
-                  <PitchPlayer key={p.opta_code} player={p} week={week} captain={p.opta_code === captainCode}
-                    pressed={p.opta_code === selected?.opta_code} onClick={() => onSelect(p.opta_code)}/>
-                ))}
-              </PitchRow>
-            ))}
-          </Pitch>
-          <div className="bench">
-            <b>Bench</b>
-            {eleven?.bench.map(p => (
-              <BenchPlayer key={p.opta_code} player={p} week={week}
-                pressed={p.opta_code === selected?.opta_code} onClick={() => onSelect(p.opta_code)}/>
-            ))}
+          <div>
+            <Pitch>
+              {eleven?.rows.map((row, i) => (
+                <PitchRow key={POSITIONS[i]} count={row.length}>
+                  {row.map(p => (
+                    <PitchPlayer key={p.opta_code} player={p} week={week} captain={p.opta_code === captainCode}
+                      pressed={p.opta_code === selected?.opta_code} onClick={() => onSelect(p.opta_code)}/>
+                  ))}
+                </PitchRow>
+              ))}
+            </Pitch>
+            <div className="bench">
+              <b>Bench</b>
+              {eleven?.bench.map(p => (
+                <BenchPlayer key={p.opta_code} player={p} week={week}
+                  pressed={p.opta_code === selected?.opta_code} onClick={() => onSelect(p.opta_code)}/>
+              ))}
+            </div>
+            {eleven && (
+              <p className="note">
+                The starting eleven for {gameweek === null ? WEEK_IN_SENTENCE[week] : `gameweek ${gameweek + week}`},{" "}
+                {eleven.shape}. The captain (c) counts twice.
+                {forecastDate && ` The forecast is from ${forecastDate}.`}
+              </p>
+            )}
           </div>
-          {eleven && (
-            <p className="note">
-              The starting eleven for {gameweek === null ? WEEK_IN_SENTENCE[week] : `gameweek ${gameweek + week}`},{" "}
-              {eleven.shape}. The captain (c) counts twice.
-              {forecastDate && ` The forecast is from ${forecastDate}.`}
-            </p>
-          )}
         </div>
         <div className="side">
           <div className="status" aria-live="polite"><b>{status}</b><span>{info}</span></div>

@@ -13,6 +13,14 @@ button.link:hover { text-decoration: underline; }
 /* Controls above the pitch: gameweek at the left, budget at the right */
 .above-pitch { justify-content: space-between; gap: 10px 20px; margin-bottom: 12px; }
 
+/* On one column, the status box comes directly after the controls that change it, and not after the pitch */
+@media (max-width: 730px) {
+  .status-first { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 14px; }
+  .status-first > :is(.main, .side) { display: contents; }
+  .status-first .above-pitch { order: -2; margin: 0; }
+  .status-first > .side > :is(.status, .button-row) { order: -1; }
+}
+
 /* The complete name in a label, also on a phone. More lines in small text */
 .player .label > span { white-space: normal; overflow-wrap: anywhere; }
 .player .label small { display: block; font-size: 13px; color: var(--ink-soft); }

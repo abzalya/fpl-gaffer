@@ -85,7 +85,7 @@ export function TeamResult({ result, chip, allPlayers, onBack }: {
 
   return (
     <>
-      <div className="columns">
+      <div className="columns status-first">
         <div className="main">
           <div className="button-row above-pitch">
             {horizon > 1 && (
@@ -94,25 +94,27 @@ export function TeamResult({ result, chip, allPlayers, onBack }: {
             )}
             <button type="button" className="button" onClick={onBack} autoFocus>Back to my team</button>
           </div>
-          <Pitch>
-            {rows.map((row, i) => (
-              <PitchRow key={POSITIONS[i]} count={row.length}>
-                {row.map(p => <PitchPlayer key={p.opta_code} {...buttonProps(p)}/>)}
-              </PitchRow>
-            ))}
-          </Pitch>
-          {bench.length > 0 && (
-            <div className="bench">
-              <b>Bench</b>
-              {bench.map(p => <BenchPlayer key={p.opta_code} {...buttonProps(p)}/>)}
-            </div>
-          )}
-          <p className="note">
-            {bench.length > 0
-              ? `The starting eleven, ${rows.slice(1).map(row => row.length).join('-')}.`
-              : 'Bench Boost: all 15 players count.'}
-            {' '}The captain (c) counts {times(week)}.
-          </p>
+          <div>
+            <Pitch>
+              {rows.map((row, i) => (
+                <PitchRow key={POSITIONS[i]} count={row.length}>
+                  {row.map(p => <PitchPlayer key={p.opta_code} {...buttonProps(p)}/>)}
+                </PitchRow>
+              ))}
+            </Pitch>
+            {bench.length > 0 && (
+              <div className="bench">
+                <b>Bench</b>
+                {bench.map(p => <BenchPlayer key={p.opta_code} {...buttonProps(p)}/>)}
+              </div>
+            )}
+            <p className="note">
+              {bench.length > 0
+                ? `The starting eleven, ${rows.slice(1).map(row => row.length).join('-')}.`
+                : 'Bench Boost: all 15 players count.'}
+              {' '}The captain (c) counts {times(week)}.
+            </p>
+          </div>
         </div>
         <div className="side">
           <div className="status" aria-live="polite">

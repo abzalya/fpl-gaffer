@@ -17,6 +17,7 @@ The design comes from my identity skill (`abzal-identity`, spec `5-fpl-gaffer.md
 - The best eleven of a gameweek is worked out in the browser, with the same rule as `best_eleven()` in `03-ml/evaluation/season.py`.
 - A change of the budget, or a player left out, starts a new pick. The old squad stays until the new one is ready.
 - If no legal squad exists, nothing moves and the status box says so.
+- On a phone the status box comes directly after the controls, so that each answer is in view.
 - A click on a player marks him and shows his infobox. A click in a table also moves the focus there.
 - The note below the pitch gives the date of the forecast (`GET /forecast`).
 
