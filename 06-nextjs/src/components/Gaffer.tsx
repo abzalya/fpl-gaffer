@@ -3,17 +3,21 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Tabs } from "@/components/identity/Tabs";
 import { MyTeam } from "@/components/my-team/MyTeam";
+import { PlayersTab } from "@/components/PlayersTab";
 import { SquadTab } from "@/components/SquadTab";
 import { useGameData } from "@/hooks/useGameData";
 import { usePick } from "@/hooks/usePick";
 import { bestEleven, withSquad } from "@/lib/squad";
 
-type Tab = "squad" | "team";
+type Tab = "squad" | "players" | "team";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "squad", label: "Squad" },
+  { id: "players", label: "All players" },
   { id: "team", label: "My team" },
 ];
+
+const NOBODY: number[] = [];
 
 function longDate(date: string): string {
   return new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
@@ -50,7 +54,8 @@ export function Gaffer() {
 
   const forecast = data.forecast.status === "ready" ? data.forecast.data : null;
   const firstPickFailed = !pick.picked && !pick.picking;
-  const error = data.players.status === "error" ? data.players.message : firstPickFailed ? pick.note : null;
+  const loadError = data.players.status === "error" ? data.players.message : null;
+  const forecastDate = forecast && longDate(forecast.made_at);
 
   function retry() {
     data.reload();
@@ -64,7 +69,11 @@ export function Gaffer() {
         <section hidden={tab !== "squad"}>
           <SquadTab players={players} squad={squad} eleven={eleven} pick={pick} week={week} onWeek={setWeek}
             selected={selected} onSelect={select} infoboxRef={infobox} gameweek={forecast?.gameweek_id ?? null}
-            forecastDate={forecast && longDate(forecast.made_at)} error={error} onRetry={retry}/>
+            forecastDate={forecastDate} error={loadError ?? (firstPickFailed ? pick.note : null)} onRetry={retry}/>
+        </section>
+        <section hidden={tab !== "players"}>
+          <PlayersTab players={players} squad={squad} out={picked?.out ?? NOBODY} selected={selected} onSelect={select}
+            forecastDate={forecastDate} error={loadError} onRetry={retry}/>
         </section>
         <section hidden={tab !== "team"}><MyTeam data={data}/></section>
       </main>
