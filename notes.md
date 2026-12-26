@@ -4,6 +4,14 @@ What was done and why, newest first. Methods and full tables are in [`RESULTS.md
 
 ## Log
 
+### 2026-12-26: the web app follows my identity
+
+- Commit before the change: `6bab1c695ec8acb6610ac135f238bcb824d7b39c`.
+- New tabs Squad, All players and How it works. The old app is the fourth tab, My team, with the same steps.
+- `POST /optimize` takes `excluded_players` and `budget`. `GET /forecast` gives the date of the forecast. The app uses port 3002.
+- This ends three decisions below: inline styles, the theme object, and desktop only.
+- Open points are in `PLANS.md`, under Small fixes and Open decisions.
+
 ### 2026-12-24: notes moved into the repo
 
 This file, `CLAUDE.md` and `PLANS.md` replace the notes and plans that were kept outside git.

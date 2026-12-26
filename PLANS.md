@@ -25,10 +25,10 @@ Injury news and the bench look more promising than another algorithm: in replays
 
 1. **CI on GitHub Actions:** the Python tests, a linter, `dbt parse`, frontend lint and build. Nothing blocks this.
 2. **Protect forecasts after the deadline.** `predict.py` only warns, then overwrites the forecast made in time, and live scoring drops that gameweek. Must come before any schedule.
-3. **Make the API safe to expose:** a rate limit on `/optimize` (each call runs a solver and writes to the database), a check that says how old the predictions are (`/healthz` always answers ok), and a warning in the app when they are stale. Also cache `load_predictions()`, which is slower than the solve.
-4. **Containers.** API and optimiser in one image, frontend, Postgres, and the weekly run. `NEXT_PUBLIC_API_URL` is built into the frontend, so an image fits one address only; a same-origin `/api` rewrite solves that and removes the need for CORS. dbt needs a profile in the repo that reads environment variables. Volumes for the database and `03-ml/artefacts`. After 1.
-5. **Deploy and schedule** on one server, with the database moved by `pg_dump -Fc` and `pg_restore`. After 2, 3 and 4. Then add deployment to the README.
-6. **Publish the accuracy:** an endpoint on `ml.gw_evaluation` and one figure in the About modal. After 2 and 3, and only once enough gameweeks are scored and the model holds up. Until then it would advertise a lead that is not proven.
+3. **Make the API safe to expose:** a rate limit on `/optimize` (each call runs a solver and writes to the database, and the Squad tab calls it on every visit), a check that says how old the predictions are (`/healthz` always answers ok), and a warning in the app when they are stale (it shows only their date). Also cache `load_predictions()`, which is slower than the solve.
+4. **Containers.** API and optimiser in one image, frontend, Postgres, and the weekly run. `NEXT_PUBLIC_API_URL`, `SITE_URL` and `CHESS_URL` are built into the frontend, so an image fits one address only; a same-origin `/api` rewrite solves that and removes the need for CORS. dbt needs a profile in the repo that reads environment variables. Volumes for the database and `03-ml/artefacts`. After 1.
+5. **Deploy and schedule** on one server, with the database moved by `pg_dump -Fc` and `pg_restore`. After 2, 3 and 4. Then add deployment to the README, and the schedule and the server to the How it works tab.
+6. **Publish the accuracy:** an endpoint on `ml.gw_evaluation` and one figure in the How it works tab. After 2 and 3, and only once enough gameweeks are scored and the model holds up. Until then it would advertise a lead that is not proven.
 7. Clean up old model files (344 MB in `03-ml/artefacts`), dumps and saved downloads. Nothing prunes them. Keep the production models and the ones to roll back to.
 8. dbt `sources:` with freshness checks, so that a pipeline that has stopped gets noticed.
 
@@ -46,18 +46,16 @@ Injury news and the bench look more promising than another algorithm: in replays
 
 ### 4. Small fixes
 
-- Sorting the player picker by price shows the price in the xP column.
-- The pitch can still be edited by keyboard while the optimiser runs: the overlay stops only the mouse.
-- Keyboard focus is lost after removing a player.
-- `06-nextjs/SPEC.md` says that sold players appear faded in the results. They can't, because the new squad doesn't contain them. Fix the spec and drop the unused code.
 - `04-optimizer/registry/logger.py` has its own 4 for a transfer hit instead of `hit_cost`.
 - `actual_points` is filled once, so later corrections by FPL are missed, also with `evaluate.py --recompute`.
+- `06-nextjs/src/app/favicon.ico` is still the triangle of Next.js. The identity has no favicon yet.
 - The app shows expected points to one decimal, while the typical error is about 2 points. Show less precision, or say so.
 
 Feature ideas for the app are in `06-nextjs/SPEC.md`.
 
 ## Open decisions
 
+- **Does "My team" stay as the fourth tab?** The identity spec only suggests it for transfers and chips.
 - **Scheduler:** the August idea was Airflow with one daily job. The weekly run is now a single command, so cron may be enough.
 - **Import a squad by FPL team ID?** The biggest gain for anyone else, but it needs new endpoints.
 - **How often to retrain?** The gate accepts a refresh only after eight finished gameweeks since the last one was trained.
