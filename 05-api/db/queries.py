@@ -29,6 +29,12 @@ def load_players():
             from ml.predictions
             where season_id = (select season_id from current_season)
         ),
+        latest_run as (
+            select max(predicted_at) as forecast_at
+            from ml.predictions
+            where season_id = (select season_id from current_season)
+              and features_gameweek_id = (select features_gw from latest_predictions)
+        ),
         -- the fixture columns count forward from the gameweek the predictions were made at.
         -- without predictions, from the last finished gameweek (0 before the season starts).
         base_gameweek as (
@@ -91,7 +97,9 @@ def load_players():
             round(pred.predicted_pts_h3::numeric, 2) as predicted_pts_h3,
             fh1.fixtures                             as h1_fixtures,
             fh2.fixtures                             as h2_fixtures,
-            fh3.fixtures                             as h3_fixtures
+            fh3.fixtures                             as h3_fixtures,
+            (select forecast_at from latest_run)     as forecast_at,
+            (select features_gw + 1 from latest_predictions) as forecast_gameweek_id
         from public.players p
         left join public.teams t
             on  t.team_id    = p.team_id and t.season_id = p.season_id

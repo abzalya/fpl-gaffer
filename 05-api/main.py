@@ -5,7 +5,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
-from routers import gameweek, players, optimize
+from routers import forecast, gameweek, players, optimize
 from fastapi.middleware.cors import CORSMiddleware
 from config import ALLOWED_ORIGINS
 
@@ -38,6 +38,8 @@ def validation_error(request: Request, exc: RequestValidationError):
 app.include_router(gameweek.router)
 
 app.include_router(players.router)
+
+app.include_router(forecast.router)
 
 app.include_router(optimize.router)
 

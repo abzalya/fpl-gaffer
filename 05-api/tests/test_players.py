@@ -64,7 +64,7 @@ def test_null_status_and_missing_predictions_survive(client, monkeypatch):
     assert first["fixtures"] == [{"horizon": 1, "is_home": True, "difficulty": 3, "opponent": "CHE"}]
 
 
-@pytest.mark.parametrize("path", ["/players", "/gameweek/next"])
+@pytest.mark.parametrize("path", ["/players", "/gameweek/next", "/forecast"])
 def test_database_unavailable_is_503_with_cors_header(client, path):
     # the real loader against the unreachable database from conftest
     response = client.get(path, headers={"origin": ALLOWED_ORIGINS[0]})
