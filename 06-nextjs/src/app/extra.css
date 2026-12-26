@@ -1,5 +1,24 @@
 /* What globals.css, the shared identity, does not have. */
 
+/* A button that looks like a link: names in tables, bring back */
+button.link { all: unset; cursor: pointer; color: var(--link); }
+button.link:hover { text-decoration: underline; }
+
+/* Controls above the pitch: gameweek at the left, budget at the right */
+.above-pitch { justify-content: space-between; gap: 10px 20px; margin-bottom: 12px; }
+
+/* The complete name in a label, also on a phone. More lines in small text */
+.player .label > span { white-space: normal; overflow-wrap: anywhere; }
+.player .label > small { display: block; font-size: 13px; color: var(--ink-soft); }
+
+/* A substitute is a button, marked like a player on the pitch */
+.bench > button { all: unset; cursor: pointer; display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 8px; border: 1px solid var(--line-soft); background: var(--panel); }
+.bench > button > span { color: var(--link); }
+.bench > button[aria-pressed=true] { background: var(--mark); border-color: var(--mark-line); }
+
+.infobox-action { padding: 8px 6px 4px; }
+.left-out { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+
 /* The old look of My team, until it is restyled */
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pulse {
