@@ -24,7 +24,10 @@ def run_optimizer(user_input: dict, triggered_by: str = "api"):
     horizon_weights = list(config["constraints"]["horizon_weights"].items())
 
     #USER INPUT LOADING
-    user_existing_opta_codes, user_locked_players, user_chip, user_bank, user_free_transfers, user_horizon, user_excluded_players = load_user_input(user_input)
+    user_existing_opta_codes, user_locked_players, user_chip, user_bank, user_free_transfers, user_horizon, user_excluded_players, user_budget = load_user_input(user_input)
+
+    if user_budget is not None and user_budget > max_budget:
+        raise OptimizerInputError(f"The rules stop at {max_budget:.1f}m.")
 
     #PREDICTIONS LOADING AS INPUT FOR OPTIMIZER
     predictions = load_predictions()
@@ -39,7 +42,7 @@ def run_optimizer(user_input: dict, triggered_by: str = "api"):
     gw_weights = slice_weights(predictions_filtered, horizon_weights)
 
     #Budget
-    budget = max_budget
+    budget = max_budget if user_budget is None else user_budget
     if user_existing_opta_codes:
         existing_players = [p for p in players if p["opta_code"] in user_existing_opta_codes]
         budget = user_bank + sum(p["price"] for p in existing_players)

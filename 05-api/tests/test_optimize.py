@@ -97,6 +97,22 @@ def test_excluded_players_reach_the_optimiser(client, calls, sent, received):
     assert calls[0]["excluded_players"] == received
 
 
+@pytest.mark.parametrize("sent, received", [({}, None), ({"budget": None}, None), ({"budget": 95.5}, 95.5)])
+def test_budget_of_a_new_squad_reaches_the_optimiser(client, calls, sent, received):
+    assert client.post("/optimize", json=body_with(existing_squad=None, **sent)).status_code == 200
+    assert calls[0]["budget"] == received
+
+
+@pytest.mark.parametrize("changes", [
+    {"existing_squad": None, "budget": 0},
+    {"existing_squad": None, "budget": -1},
+    {"budget": 100},  # with the 15 of BODY
+])
+def test_bad_budget_is_422(client, calls, changes):
+    assert client.post("/optimize", json=body_with(**changes)).status_code == 422
+    assert calls == []
+
+
 def test_excluded_players_must_be_numbers(client, calls):
     assert client.post("/optimize", json=body_with(excluded_players=["Selwyn"])).status_code == 422
     assert calls == []

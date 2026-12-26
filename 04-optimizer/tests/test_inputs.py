@@ -64,6 +64,27 @@ def test_excluded_players_reach_the_solver(logged, monkeypatch):
     assert logged[0]["input_params"]["excluded_players"] == [100]
 
 
+@pytest.mark.parametrize("sent, used", [({}, 100), ({"budget": None}, 100), ({"budget": 100}, 100), ({"budget": 61.5}, 61.5)])
+def test_budget_of_a_new_squad(logged, sent, used):
+    result = main_runner.run_optimizer({**user_input(), **sent})  # 15 players at 4.0 cost 60.0
+
+    assert result["status"] == "optimal"
+    assert logged[0]["budget"] == used
+
+
+def test_budget_too_small_for_any_squad(logged):
+    result = main_runner.run_optimizer({**user_input(), "budget": 59.9})
+
+    assert result["status"] == "infeasible"
+    assert result["squad"] is None
+
+
+def test_budget_above_the_rules_is_rejected(logged):
+    with pytest.raises(OptimizerInputError, match=r"^The rules stop at 100\.0m\.$"):
+        main_runner.run_optimizer({**user_input(), "budget": 100.1})
+    assert logged == []
+
+
 def test_unknown_existing_player_is_rejected(logged):
     with pytest.raises(OptimizerInputError, match="^No predictions for players: 7, 999$"):
         main_runner.run_optimizer(user_input([999, 100, 7]))

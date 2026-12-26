@@ -26,6 +26,8 @@ class OptimizeRequest(BaseModel):
     free_transfers: int = Field(ge=0, le=5)  # 5 is the most FPL lets you store
     horizon: int = Field(ge=1, le=3)
     excluded_players: list[int] = []  # opta codes the solver must not pick
+    # for a new squad only; None is the most the rules allow, which the optimiser also enforces
+    budget: float | None = Field(default=None, gt=0, allow_inf_nan=False)
 
     @field_validator("existing_squad")
     @classmethod
@@ -35,6 +37,12 @@ class OptimizeRequest(BaseModel):
         if len(squad) != 15 or len({p.opta_code for p in squad}) != 15:
             raise ValueError("Send 15 different players, or none to build a new squad.")
         return squad
+
+    @model_validator(mode="after")
+    def budget_only_for_a_new_squad(self):
+        if self.budget is not None and self.existing_squad:
+            raise ValueError("Send a budget only for a new squad. The budget of your own is its value plus the bank.")
+        return self
 
 class PointsResponse(BaseModel):
     gw: int

@@ -21,4 +21,5 @@ def load_user_input(user_input):
     free_transfers = user_input["free_transfers"]
     horizon = user_input["horizon"]
     excluded_players = user_input.get("excluded_players") or []
-    return existing_opta_codes, locked_players, chip, bank, free_transfers, horizon, excluded_players
+    budget = user_input.get("budget") #only for a new squad. an existing one has its own value plus the bank
+    return existing_opta_codes, locked_players, chip, bank, free_transfers, horizon, excluded_players, budget
