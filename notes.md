@@ -4,6 +4,12 @@ What was done and why, newest first. Methods and full tables are in [`RESULTS.md
 
 ## Log
 
+### 2026-12-29: My team stays
+
+- "My team" stays as the fourth tab, with the full planner.
+- The links go to `https://aamirbay.me` and `https://chess.aamirbay.me` in a production build. The app itself will be at `https://fpl.aamirbay.me`.
+- `06-nextjs/README.md` is the guide to the web app.
+
 ### 2026-12-26: the web app follows my identity
 
 - Commit before the change: `6bab1c695ec8acb6610ac135f238bcb824d7b39c`.

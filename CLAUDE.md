@@ -1,6 +1,6 @@
 # FPL Gaffer
 
-Setup and the usual commands are in `README.md`, the frontend spec is `06-nextjs/SPEC.md`, evaluation method and results are in `03-ml/evaluation/RESULTS.md`.
+Setup and the usual commands are in `README.md`, the frontend spec is `06-nextjs/SPEC.md` and the user's guide to it `06-nextjs/README.md`, evaluation method and results are in `03-ml/evaluation/RESULTS.md`.
 
 ## Commands beyond the README
 

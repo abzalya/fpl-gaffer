@@ -55,7 +55,6 @@ Feature ideas for the app are in `06-nextjs/SPEC.md`.
 
 ## Open decisions
 
-- **Does "My team" stay as the fourth tab?** The identity spec only suggests it for transfers and chips.
 - **Scheduler:** the August idea was Airflow with one daily job. The weekly run is now a single command, so cron may be enough.
 - **Import a squad by FPL team ID?** The biggest gain for anyone else, but it needs new endpoints.
 - **How often to retrain?** The gate accepts a refresh only after eight finished gameweeks since the last one was trained.
