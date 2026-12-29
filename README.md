@@ -42,6 +42,8 @@ All models: [`LEADERBOARD.md`](03-ml/evaluation/LEADERBOARD.md). Method, experim
 
 ## Set up
 
+How to change the web app is in [`06-nextjs/README.md`](06-nextjs/README.md).
+
 Needs Python 3.13, Postgres and [bun](https://bun.sh). On macOS, XGBoost also needs `brew install libomp`.
 
 ```bash
@@ -52,7 +54,7 @@ python3.13 -m venv .venv
 - `.env`: `database_url`, a SQLAlchemy URL for Postgres.
 - `~/.dbt/profiles.yml`: a profile named `fpl_gaffer` for the same database.
 - `06-nextjs/.env.local`: `NEXT_PUBLIC_API_URL`, for example `http://localhost:8000`.
-- Optional, in the same file: `SITE_URL` (portfolio) and `CHESS_URL` (chess site). They are read when the app is built. In development they are `http://localhost:3000` and `http://localhost:3001`. In a production build without them, the words have no link.
+- Optional, in the same file: `SITE_URL` (portfolio) and `CHESS_URL` (chess site). They are read when the app is built. In development they are `http://localhost:3000` and `http://localhost:3001`. In a production build they are `https://aamirbay.me` and `https://chess.aamirbay.me`.
 
 For an empty database, create the tables once, then load the current season:
 
