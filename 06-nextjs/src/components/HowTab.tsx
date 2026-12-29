@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import type { SiteAddresses } from "@/lib/sites";
 
 const STEPS: [what: string, tools: string][] = [
@@ -11,11 +10,6 @@ const STEPS: [what: string, tools: string][] = [
   ["Serve the result to this page", "FastAPI, Next.js"],
 ];
 
-// The word alone, if the site has no address
-function To({ site, path, children }: { site: string | undefined; path: string; children: ReactNode }) {
-  return site ? <a href={site + path}>{children}</a> : children;
-}
-
 export function HowTab({ sites, playerCount }: { sites: SiteAddresses; playerCount: number }) {
   return (
     <>
@@ -24,7 +18,7 @@ export function HowTab({ sites, playerCount }: { sites: SiteAddresses; playerCou
         <div className="infobox-title">FPL Gaffer</div>
         <table>
           <tbody>
-            <tr><th scope="row">Written by</th><td><To site={sites.portfolio} path="/cv">Abzal Amirbay</To></td></tr>
+            <tr><th scope="row">Written by</th><td><a href={`${sites.portfolio}/cv`}>Abzal Amirbay</a></td></tr>
             <tr><th scope="row">Started</th><td>2026</td></tr>
             <tr><th scope="row">Written in</th><td>Python, SQL, TypeScript</td></tr>
             <tr><th scope="row">Reads</th><td>The official FPL API</td></tr>
@@ -99,8 +93,8 @@ export function HowTab({ sites, playerCount }: { sites: SiteAddresses; playerCou
 
       <h2>See also</h2>
       <ul>
-        <li><To site={sites.chess} path="/">Nomad</To>, a chess engine that also works something out</li>
-        <li><To site={sites.chess} path="/">Echo</To>, a chess bot that copies how I play</li>
+        <li><a href={`${sites.chess}/?opponent=nomad`}>Nomad</a>, a chess engine that also works something out</li>
+        <li><a href={`${sites.chess}/?opponent=echo`}>Echo</a>, a chess bot that copies how I play</li>
       </ul>
     </>
   );
